@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>สแกนเอกสารขนส่ง</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.0.1/html5-qrcode.min.js"
+        integrity="sha512-JXdlXFkKGAhP2yUubNT7hXNjEtPrAJz1Gs7oztdP47KhqL5ux88uof5FnIm2D0Ud/TdqiAe1mM1179kJDy/HKA=="
+        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.1/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-+0n0xVW2eSR5OomGNYDnhzAbDsOXxcvSN1TPprVMTNDbiYZCxYbOOl7+AMvyTG2x" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+
+<body class="bg-light">
+    <div class="container-fluid">
+        <div class="m-2">
+            <div id="reader" class="img-fluid"></div>
+            <div id="camMsg" class="text-danger small mt-2"></div>
+        </div>
+        <div class="m-2">
+            <input type="file" accept="image/*" id="file">
+        </div>
+        <div class="m-2">
+            ถ้ากล้องไม่ทำงาน
+            <a id="externalLink" target="_blank" rel="noopener">คลิกที่นี่</a>
+        </div>
+    </div>
+
+    <script>
+        // ===== ตั้งค่า =====
+        const API_URL  = "https://script.google.com/macros/s/AKfycby2FHJhrsCCSI3vrjfz3kxbeA3Vq5wKQOKrg7eShIUQYyaX7RV_DZYKwjIX6XLqNE8n/exec"; // Web App URL (ลงท้าย /exec)
+        const SELF_URL = "http://piew1.github.io/transport/";               // URL ของ GitHub Pages
+        // ====================
+
+        document.getElementById("externalLink").href = SELF_URL + "?openExternalBrowser=1";
+
+        const html5QrCode = new Html5Qrcode("reader");
+        const config = { fps: 10, qrbox: 250 };
+        let busy = false;   // กันสแกนซ้ำระหว่างรอยืนยัน/บันทึก
+        let running = false;
+
+        async function startCamera() {
+            if (running) return;
+            try {
+                await html5QrCode.start({ facingMode: "environment" }, config, onScanSuccess);
+                running = true;
+                document.getElementById("camMsg").textContent = "";
+            } catch (err) {
+                document.getElementById("camMsg").textContent =
+                    "เปิดกล้องไม่ได้: " + err + " (ตรวจสอบสิทธิ์กล้อง หรือเปิดด้วยเบราว์เซอร์ภายนอก)";
+            }
+        }
+
+        async function stopCamera() {
+            if (!running) return;
+            try { await html5QrCode.stop(); } catch (e) { /* ignore */ }
+            running = false;
+        }
+
+        async function onScanSuccess(message) {
+            if (busy) return;
+            busy = true;
+            await stopCamera();
+            await confirmAndSave(message);
+            busy = false;
+            startCamera();
+        }
+
+        async function confirmAndSave(message) {
+            const ask = await Swal.fire({
+                title: "ข้อมูล: " + message,
+                text: "ยืนยันการบันทึกข้อมูล",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonText: "บันทึก",
+                cancelButtonText: "ยกเลิก"
+            });
+            if (!ask.isConfirmed) return;
+
+            Swal.fire({ title: "กำลังบันทึก...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            try {
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    // text/plain เพื่อหลีกเลี่ยง CORS preflight (Apps Script ไม่รองรับ OPTIONS)
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ msg: message })
+                });
+                const data = await res.json();
+                if (!data.ok) throw new Error(data.error || "บันทึกไม่สำเร็จ");
+                await Swal.fire("บันทึกเรียบร้อย!", "ข้อมูลถูกบันทึกเรียบร้อยแล้ว", "success");
+            } catch (err) {
+                await Swal.fire("เกิดข้อผิดพลาด", String(err), "error");
+            }
+        }
+
+        // สแกนจากไฟล์รูป
+        document.getElementById("file").addEventListener("change", async e => {
+            const input = e.target;
+            if (!input.files.length || busy) return;
+            busy = true;
+            const imageFile = input.files[0];
+            await stopCamera();
+            try {
+                const message = await html5QrCode.scanFile(imageFile, true);
+                await confirmAndSave(message);
+            } catch (err) {
+                await Swal.fire("อ่านรูปไม่สำเร็จ", "ไม่พบ QR Code/บาร์โค้ดในรูป", "warning");
+            }
+            input.value = "";
+            busy = false;
+            startCamera();
+        });
+
+        startCamera();
+    </script>
+</body>
+</html>
