@@ -173,7 +173,7 @@
 
     function showResult(row) {
       $('result').replaceChildren();
-      ['รหัส', 'รับเข้า-ส่งออก', 'จำนวน', 'เอกสารอ้างอิง', 'หมายเหตุ'].forEach((label, i) => {
+      ['รหัส', 'รับเข้า-ส่งออก', 'จำนวน', 'เอกสารอ้างอิง'].forEach((label, i) => {
         const tr = $('result').insertRow();
         const th = document.createElement('th');
         th.textContent = label;
