@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d9d2ff">
+<title>ระบบสแกนสต๊อกสินค้า</title>
+
+<!-- ฟอนต์ / ไอคอน / UI libs (CDN) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+
+<style>
+/* ============================================================
+   ธีม: Pastel โทน Analogous (ฟ้า → ม่วงลาเวนเดอร์ → ชมพู) + Glassmorphism
+   ============================================================ */
+:root{
+  --c-blue:#cfe3ff; --c-peri:#d3d6ff; --c-lav:#dfd2ff; --c-orchid:#ecd2ff; --c-pink:#ffd3ee;
+  --accent:#5a6fe0; --accent2:#8561e0; --ink:#2b2d4a; --muted:#6b6f93;
+  --glass:rgba(255,255,255,.58); --glass-b:rgba(255,255,255,.75);
+  --shadow:0 10px 32px rgba(94,98,170,.16);
+  --radius:20px;
+  --t-in:#bfe6f5; --t-out:#ffc9e4; --t-svk:#c6d3ff; --t-cb:#e3d0ff;
+}
+*{ -webkit-tap-highlight-color:transparent; }
+html{ scroll-behavior:smooth; }
+body{
+  font-family:'Sarabun',system-ui,sans-serif; color:var(--ink); min-height:100vh; margin:0;
+  background:linear-gradient(135deg,var(--c-blue) 0%,var(--c-lav) 45%,var(--c-pink) 100%) fixed;
+  padding-bottom:calc(92px + env(safe-area-inset-bottom));   /* เว้นที่ให้เมนูล่าง แต่หน้ายัง scroll ได้ปกติ */
+}
+/* ฟองสีลอยเบาๆ ด้วย CSS ล้วน (ไม่ใช้ Canvas) */
+.bg-blobs{ position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
+.bg-blobs span{ position:absolute; border-radius:50%; filter:blur(50px); opacity:.55; animation:float 16s ease-in-out infinite; }
+.bg-blobs span:nth-child(1){ width:300px;height:300px;background:#a9c8ff;top:-60px;left:-80px; }
+.bg-blobs span:nth-child(2){ width:340px;height:340px;background:#d0b8ff;top:35%;right:-120px;animation-delay:-5s; }
+.bg-blobs span:nth-child(3){ width:280px;height:280px;background:#ffb9e0;bottom:-70px;left:15%;animation-delay:-9s; }
+@keyframes float{ 0%,100%{ transform:translate(0,0) scale(1);} 50%{ transform:translate(30px,-40px) scale(1.12);} }
+
+.glass{
+  background:var(--glass); -webkit-backdrop-filter:blur(16px) saturate(140%); backdrop-filter:blur(16px) saturate(140%);
+  border:1px solid var(--glass-b); border-radius:var(--radius); box-shadow:var(--shadow);
+}
+.app-header{ position:sticky; top:8px; z-index:30; margin:8px auto 14px; max-width:1100px; width:calc(100% - 20px);
+  padding:10px 14px; display:flex; align-items:center; gap:12px; }
+.logo{ width:42px; height:42px; border-radius:12px; object-fit:contain; background:#fff; }
+.logo-ph{ width:42px; height:42px; border-radius:12px; display:grid; place-items:center; color:#fff; font-size:22px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2)); }
+.app-title{ font-weight:700; font-size:1.05rem; line-height:1.1; }
+.app-sub{ font-size:.75rem; color:var(--muted); }
+.user-chip{ margin-left:auto; border:0; background:rgba(255,255,255,.7); border-radius:999px; padding:6px 12px; font-size:.85rem;
+  display:flex; align-items:center; gap:6px; min-height:40px; color:var(--ink); }
+.app-main{ max-width:1100px; padding:0 10px; }
+.card-g{ padding:18px; margin-bottom:14px; }
+.card-g h5,.card-g h6{ font-weight:700; }
+.view{ animation:fadeUp .35s ease both; }
+@keyframes fadeUp{ from{ opacity:0; transform:translateY(12px);} to{ opacity:1; transform:none;} }
+
+/* ฟอร์ม/ปุ่ม ขนาดกดง่ายบนมือถือ */
+.form-control,.form-select{ min-height:48px; font-size:16px; border-radius:14px; border:1px solid rgba(130,130,200,.35); background:rgba(255,255,255,.85); }
+textarea.form-control{ min-height:80px; }
+.form-control:focus,.form-select:focus{ border-color:var(--accent); box-shadow:0 0 0 .25rem rgba(90,111,224,.18); }
+.form-label{ font-weight:600; font-size:.9rem; margin-bottom:4px; }
+.req{ color:#d6336c; }
+.btn{ min-height:46px; border-radius:14px; font-weight:600; transition:transform .15s, box-shadow .2s; }
+.btn:active{ transform:scale(.97); }
+.btn-grad{ color:#fff; border:0; background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 8px 18px rgba(90,111,224,.32); }
+.btn-grad:hover{ color:#fff; filter:brightness(1.06); transform:translateY(-1px); }
+.btn-grad:disabled{ opacity:.7; }
+.btn-soft{ background:rgba(255,255,255,.8); border:1px solid rgba(130,130,200,.35); color:var(--ink); }
+.btn-soft:hover{ background:#fff; }
+.btn-sm{ min-height:36px; border-radius:10px; }
+
+/* เมนูล่าง */
+.bottom-nav{ position:fixed; left:50%; transform:translateX(-50%); bottom:calc(10px + env(safe-area-inset-bottom)); z-index:40;
+  width:calc(100% - 20px); max-width:620px; display:flex; justify-content:space-around; padding:6px; }
+.nav-item{ flex:1; border:0; background:transparent; padding:6px 2px; border-radius:16px; color:var(--muted); position:relative;
+  display:flex; flex-direction:column; align-items:center; gap:2px; font-size:.7rem; font-weight:600; min-height:52px; transition:all .2s; }
+.nav-item i{ font-size:1.3rem; }
+.nav-item.active{ color:#fff; background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 6px 14px rgba(90,111,224,.35); }
+.nav-badge{ position:absolute; top:2px; right:calc(50% - 26px); min-width:20px; height:20px; padding:0 5px; border-radius:999px; background:#e8467c; color:#fff;
+  font-size:.7rem; line-height:20px; text-align:center; font-weight:700; animation:pop .4s ease; box-shadow:0 0 0 2px #fff; }
+@keyframes pop{ 0%{ transform:scale(0);} 70%{ transform:scale(1.25);} 100%{ transform:scale(1);} }
+.pulse{ animation:pulseBadge 1.8s infinite; }
+@keyframes pulseBadge{ 0%{ box-shadow:0 0 0 2px #fff,0 0 0 0 rgba(232,70,124,.55);} 70%{ box-shadow:0 0 0 2px #fff,0 0 0 9px rgba(232,70,124,0);} 100%{ box-shadow:0 0 0 2px #fff,0 0 0 0 rgba(232,70,124,0);} }
+
+/* กล้องสแกน */
+.reader-wrap{ position:relative; border-radius:18px; overflow:hidden; background:rgba(255,255,255,.5); min-height:230px; }
+#reader{ width:100%; }
+#reader video{ border-radius:18px; }
+.reader-ph{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--muted); gap:6px; text-align:center; padding:10px; }
+.reader-ph i{ font-size:2.6rem; }
+.scanning::after{ content:''; position:absolute; left:8%; right:8%; height:3px; top:15%; border-radius:3px; z-index:5; pointer-events:none;
+  background:linear-gradient(90deg,transparent,#e8467c,transparent); box-shadow:0 0 12px #e8467c; animation:scanline 2.2s ease-in-out infinite; }
+@keyframes scanline{ 0%,100%{ top:15%;} 50%{ top:82%;} }
+
+.type-group .btn{ flex:1 1 45%; }
+.btn-check:checked + .btn-type{ color:#fff; border-color:transparent; background:linear-gradient(135deg,var(--accent),var(--accent2)); }
+.btn-type{ background:rgba(255,255,255,.85); border:1px solid rgba(130,130,200,.4); color:var(--ink); }
+.info-pill{ display:inline-flex; gap:6px; align-items:center; background:rgba(255,255,255,.8); border-radius:999px; padding:4px 12px; font-size:.85rem; margin:2px 4px 2px 0; }
+.detail-table td{ padding:8px 6px; vertical-align:top; border-color:rgba(130,130,200,.2); background:transparent; }
+.detail-table td:first-child{ color:var(--muted); width:42%; white-space:nowrap; }
+.success-ico{ font-size:3rem; color:#3bb78f; animation:pop .5s ease; }
+
+/* ตาราง */
+.table-glass{ --bs-table-bg:transparent; margin:0; font-size:.88rem; }
+.table-glass th{ white-space:nowrap; background:rgba(223,210,255,.55)!important; font-weight:600; position:sticky; top:0; }
+.table-glass td{ vertical-align:middle; }
+.tbl-wrap{ overflow:auto; max-height:60vh; border-radius:14px; background:rgba(255,255,255,.55); }
+.tbadge{ display:inline-block; padding:2px 10px; border-radius:999px; font-size:.78rem; font-weight:600; white-space:nowrap; }
+.tb-in{ background:var(--t-in);} .tb-out{ background:var(--t-out);} .tb-svk{ background:var(--t-svk);} .tb-cb{ background:var(--t-cb);}
+.row-cancel td{ text-decoration:line-through; opacity:.55; }
+.row-new td{ background:rgba(255,226,240,.6)!important; }
+.chip-stat{ flex:1 1 130px; background:rgba(255,255,255,.8); border-radius:16px; padding:10px 12px; }
+.chip-stat .n{ font-size:1.35rem; font-weight:700; }
+.chip-stat .l{ font-size:.78rem; color:var(--muted); }
+
+/* Dashboard */
+.kpi{ padding:14px; border-radius:18px; height:100%; }
+.kpi .n{ font-size:1.7rem; font-weight:700; line-height:1.1; }
+.kpi i{ font-size:1.5rem; opacity:.7; }
+.chart-box{ position:relative; height:260px; }
+.w-title{ display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.w-title select{ margin-left:auto; max-width:130px; min-height:34px; font-size:.85rem; border-radius:10px; }
+.list-clean{ list-style:none; padding:0; margin:0; }
+.list-clean li{ display:flex; gap:8px; align-items:center; padding:7px 0; border-bottom:1px dashed rgba(130,130,200,.3); font-size:.9rem; }
+.list-clean li:last-child{ border:0; }
+.skel{ height:90px; border-radius:16px; background:linear-gradient(90deg,rgba(255,255,255,.4),rgba(255,255,255,.85),rgba(255,255,255,.4)); background-size:200% 100%; animation:shimmer 1.2s infinite; }
+@keyframes shimmer{ to{ background-position:-200% 0;} }
+
+.nav-pills .nav-link{ border-radius:14px; color:var(--ink); background:rgba(255,255,255,.6); margin:0 6px 6px 0; min-height:42px; font-weight:600; }
+.nav-pills .nav-link.active{ background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; }
+.stock-card{ padding:14px; border-radius:18px; background:rgba(255,255,255,.75); }
+.stock-card .bal{ font-size:1.8rem; font-weight:700; color:var(--accent); line-height:1; }
+.stock-card .bal.low{ color:#d6336c; }
+
+/* SweetAlert2 ให้เข้าธีม */
+.swal2-popup{ font-family:'Sarabun',sans-serif!important; border-radius:22px!important; background:rgba(255,255,255,.92)!important; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+.swal2-confirm{ background:linear-gradient(135deg,var(--accent),var(--accent2))!important; border-radius:12px!important; }
+.swal2-html-container{ overflow:visible!important; }
+
+/* ===== พิมพ์ใบบันทึก (PDF ผ่านหน้าต่างพิมพ์ของเบราว์เซอร์) ===== */
+#printArea{ display:none; }
+@media print{
+  body{ background:#fff!important; padding:0!important; }
+  body > :not(#printArea){ display:none!important; }
+  #printArea{ display:block; font-family:'Sarabun',sans-serif; color:#000; padding:20px; }
+  #printArea h2{ text-align:center; margin-bottom:4px; }
+  #printArea table{ width:100%; border-collapse:collapse; margin-top:14px; }
+  #printArea td{ border:1px solid #888; padding:8px 10px; font-size:14px; }
+  #printArea td:first-child{ width:35%; background:#f0eefc; font-weight:600; }
+  .sign{ display:flex; justify-content:space-around; margin-top:70px; text-align:center; font-size:14px; }
+  .sign div{ width:35%; border-top:1px solid #000; padding-top:6px; }
+}
+@media (prefers-reduced-motion:reduce){ *{ animation:none!important; transition:none!important; } }
+@media (min-width:768px){ .app-title{ font-size:1.2rem; } }
+</style>
+</head>
+
+<body>
+<div class="bg-blobs"><span></span><span></span><span></span></div>
+
+<!-- ส่วนหัว + โลโก้ -->
+<header class="app-header glass">
+  <img id="logoImg" class="logo d-none" alt="logo">
+  <div id="logoPh" class="logo-ph"><i class="bi bi-upc-scan"></i></div>
+  <div>
+    <div class="app-title">ระบบสแกนสต๊อกสินค้า</div>
+    <div class="app-sub" id="pageSub">กรุณาเข้าสู่ระบบ</div>
+  </div>
+  <button id="userChip" class="user-chip d-none" type="button"><i class="bi bi-person-circle"></i><span id="userChipTxt"></span><i class="bi bi-chevron-down small"></i></button>
+</header>
+
+<main class="app-main container-fluid">
+
+  <!-- ===== หน้า Login ===== -->
+  <section id="view-login" class="view">
+    <div class="glass card-g mx-auto" style="max-width:430px">
+      <div class="text-center mb-3">
+        <div class="logo-ph mx-auto mb-2" style="width:64px;height:64px;font-size:32px;border-radius:20px"><i class="bi bi-shield-lock"></i></div>
+        <h5 class="mb-0">เข้าสู่ระบบ</h5>
+        <div class="text-muted small">ใช้ Username / Password ที่ผู้ดูแลระบบกำหนด</div>
+      </div>
+      <form id="loginForm" autocomplete="on">
+        <div class="mb-3"><label class="form-label" for="lgUser">Username</label>
+          <input id="lgUser" class="form-control" autocomplete="username" autocapitalize="none" required></div>
+        <div class="mb-3"><label class="form-label" for="lgPass">Password</label>
+          <div class="input-group">
+            <input id="lgPass" type="password" class="form-control" autocomplete="current-password" required style="border-radius:14px 0 0 14px">
+            <button class="btn btn-soft" type="button" id="togglePw" aria-label="แสดงรหัสผ่าน" style="border-radius:0 14px 14px 0"><i class="bi bi-eye"></i></button>
+          </div></div>
+        <button class="btn btn-grad w-100" id="btnLogin" type="submit"><i class="bi bi-box-arrow-in-right me-1"></i>เข้าสู่ระบบ</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== หน้า สแกน/บันทึก ===== -->
+  <section id="view-scan" class="view d-none">
+    <div class="glass card-g">
+      <h5><i class="bi bi-camera me-2"></i>สแกนบาร์โค้ด / QR</h5>
+      <div class="reader-wrap" id="readerWrap">
+        <div id="reader"></div>
+        <div class="reader-ph" id="readerPh"><i class="bi bi-camera-video-off"></i><div>กล้องยังไม่เปิด</div></div>
+      </div>
+      <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-grad flex-fill" id="btnCam"><i class="bi bi-camera-video me-1"></i>เปิดกล้องอีกครั้ง</button>
+      </div>
+      <label class="form-label mt-3" for="codeInput">รหัส <span class="text-muted fw-normal">(สแกนหรือพิมพ์เองแล้วกดตรวจสอบ)</span></label>
+      <div class="input-group">
+        <input id="codeInput" class="form-control" placeholder="เช่น P001" autocomplete="off" autocapitalize="characters" inputmode="text" style="border-radius:14px 0 0 14px">
+        <button class="btn btn-grad" id="btnCheck" style="border-radius:0 14px 14px 0"><i class="bi bi-search me-1"></i>ตรวจสอบ</button>
+      </div>
+    </div>
+
+    <!-- ข้อมูลสินค้าที่พบ -->
+    <div class="glass card-g d-none" id="productCard">
+      <h6 class="mb-2"><i class="bi bi-box-seam me-2"></i>ข้อมูลสินค้า</h6>
+      <div class="fs-5 fw-bold" id="pName"></div>
+      <div><span class="info-pill"><i class="bi bi-upc"></i><span id="pCode"></span></span>
+        <span class="info-pill"><i class="bi bi-tag"></i><span id="pCat"></span></span>
+        <span class="info-pill"><i class="bi bi-rulers"></i>หน่วย: <span id="pUnit"></span></span></div>
+    </div>
+
+    <!-- ฟอร์มบันทึก -->
+    <form class="glass card-g d-none" id="txForm" novalidate>
+      <h6 class="mb-3"><i class="bi bi-pencil-square me-2"></i>บันทึกรายการ</h6>
+      <div class="mb-3"><label class="form-label">รับเข้า-ส่งออก <span class="req">*</span></label>
+        <div class="d-flex flex-wrap gap-2 type-group" id="typeGroup"></div></div>
+      <div class="row g-3">
+        <div class="col-12 col-md-6"><label class="form-label" for="fQty">จำนวน <span class="req">*</span></label>
+          <input id="fQty" class="form-control" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
+        <div class="col-12 col-md-6"><label class="form-label" for="fRef">เอกสารอ้างอิง <span class="req">*</span></label>
+          <input id="fRef" class="form-control" maxlength="100" placeholder="เช่น PO-2025-001"></div>
+        <div class="col-12 col-md-6"><label class="form-label" for="fPType">ผู้ค้า-ลูกค้า <span class="req">*</span></label>
+          <select id="fPType" class="form-select"><option value="">-- เลือก --</option><option>ผู้ค้า</option><option>ลูกค้า</option></select></div>
+        <div class="col-12 col-md-6"><label class="form-label" for="fPCode">รหัส ผู้ค้า-ลูกค้า <span class="req">*</span></label>
+          <select id="fPCode" class="form-select" disabled><option value="">-- เลือกประเภทก่อน --</option></select></div>
+        <div class="col-12 col-md-6"><label class="form-label" for="fExp">วันที่หมดอายุ <span class="text-muted fw-normal">(วว/ดด/ปป)</span></label>
+          <input id="fExp" class="form-control" inputmode="numeric" maxlength="10" placeholder="วว/ดด/ปป"></div>
+        <div class="col-12 col-md-6"><label class="form-label" for="fNote">หมายเหตุ</label>
+          <textarea id="fNote" class="form-control" maxlength="500" rows="2"></textarea></div>
+      </div>
+      <button class="btn btn-grad w-100 mt-4" id="btnSave" type="submit"><i class="bi bi-check2-circle me-1"></i>บันทึกข้อมูล</button>
+    </form>
+
+    <!-- สรุปหลังบันทึก -->
+    <div class="glass card-g d-none" id="resultCard">
+      <div class="text-center"><i class="bi bi-check-circle-fill success-ico"></i><h5 class="mt-1">รายละเอียดข้อมูล</h5></div>
+      <table class="table detail-table mb-3"><tbody id="resultBody"></tbody></table>
+      <div class="d-grid gap-2">
+        <button class="btn btn-grad" id="btnRescan"><i class="bi bi-arrow-repeat me-1"></i>สแกนใหม่</button>
+        <button class="btn btn-soft" id="btnPrintNew"><i class="bi bi-printer me-1"></i>พิมพ์ใบบันทึก (PDF)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== หน้า ค้นหา ===== -->
+  <section id="view-search" class="view d-none">
+    <div class="glass card-g">
+      <h5><i class="bi bi-search me-2"></i>ค้นหารายการ</h5>
+      <form id="searchForm" class="row g-3">
+        <div class="col-6 col-md-3"><label class="form-label" for="sFrom">ตั้งแต่วันที่</label><input type="date" id="sFrom" class="form-control"></div>
+        <div class="col-6 col-md-3"><label class="form-label" for="sTo">ถึงวันที่</label><input type="date" id="sTo" class="form-control"></div>
+        <div class="col-12 col-md-6"><label class="form-label">ประเภทรายการ</label>
+          <div class="d-flex flex-wrap gap-2" id="sTypes"></div></div>
+        <div class="col-12 col-md-4"><label class="form-label" for="sPartner">ผู้ค้า-ลูกค้า (รหัสหรือชื่อ)</label>
+          <input id="sPartner" class="form-control" list="partnerList" placeholder="พิมพ์รหัส/ชื่อ" autocomplete="off"><datalist id="partnerList"></datalist></div>
+        <div class="col-6 col-md-4"><label class="form-label" for="sCat">ประเภทสินค้า</label>
+          <select id="sCat" class="form-select"><option value="">ทั้งหมด</option></select></div>
+        <div class="col-6 col-md-4"><label class="form-label" for="sQ">คำค้น (สินค้า/เอกสาร/หมายเหตุ)</label><input id="sQ" class="form-control" placeholder="พิมพ์ค้นหา"></div>
+        <div class="col-12 d-flex flex-wrap gap-2 align-items-center">
+          <button class="btn btn-grad" type="submit" id="btnSearch"><i class="bi bi-search me-1"></i>ค้นหา</button>
+          <button class="btn btn-soft" type="button" id="btnSearchClear"><i class="bi bi-x-circle me-1"></i>ล้าง</button>
+          <div class="form-check form-switch ms-2 d-none" id="sCancelWrap"><input class="form-check-input" type="checkbox" id="sCancel"><label class="form-check-label" for="sCancel">แสดงที่ยกเลิก</label></div>
+          <button class="btn btn-soft ms-auto d-none" type="button" id="btnSearchCsv"><i class="bi bi-download me-1"></i>CSV</button>
+        </div>
+      </form>
+    </div>
+    <div class="glass card-g">
+      <div class="d-flex flex-wrap gap-2 mb-3" id="sSummary"></div>
+      <div class="tbl-wrap"><table class="table table-glass table-hover"><thead id="sHead"></thead><tbody id="sBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ===== หน้า สินค้าคงเหลือ ===== -->
+  <section id="view-stock" class="view d-none">
+    <div class="glass card-g">
+      <h5><i class="bi bi-box-seam me-2"></i>ค้นหาสินค้าคงเหลือ</h5>
+      <form id="stockForm" class="d-flex gap-2">
+        <input id="stQ" class="form-control" placeholder="พิมพ์รหัสหรือชื่อสินค้า" autocomplete="off">
+        <button class="btn btn-grad" type="submit" aria-label="ค้นหา"><i class="bi bi-search"></i></button>
+      </form>
+      <div class="small text-muted mt-2">คงเหลือคลังหลัก = รับเข้า − ส่งออก − โอนสโตร์ทั้งหมด</div>
+      <button class="btn btn-soft btn-sm mt-2 d-none" id="btnStockCsv"><i class="bi bi-download me-1"></i>ส่งออก CSV</button>
+    </div>
+    <div class="row g-3" id="stockList"></div>
+  </section>
+
+  <!-- ===== หน้า Dashboard ===== -->
+  <section id="view-dash" class="view d-none">
+    <div class="glass card-g">
+      <div class="d-flex flex-wrap gap-2 align-items-end">
+        <div><label class="form-label mb-0 small" for="dDays">ช่วงเวลา</label>
+          <select id="dDays" class="form-select"><option value="7">7 วัน</option><option value="30" selected>30 วัน</option><option value="90">90 วัน</option><option value="365">1 ปี</option></select></div>
+        <div><label class="form-label mb-0 small" for="dExp">ใกล้หมดอายุภายใน</label>
+          <select id="dExp" class="form-select"><option value="15">15 วัน</option><option value="30" selected>30 วัน</option><option value="60">60 วัน</option><option value="90">90 วัน</option></select></div>
+        <div><label class="form-label mb-0 small" for="dTop">Top ตามประเภท</label>
+          <select id="dTop" class="form-select"><option value="">ทั้งหมด</option></select></div>
+        <button class="btn btn-soft" id="btnDashReload"><i class="bi bi-arrow-clockwise"></i></button>
+        <button class="btn btn-grad ms-auto" id="btnDashCustom"><i class="bi bi-sliders me-1"></i>เลือกการ์ด/กราฟ</button>
+      </div>
+    </div>
+    <div class="row g-3" id="dashGrid"></div>
+  </section>
+
+  <!-- ===== หน้า ตั้งค่าแจ้งเตือน (admin) ===== -->
+  <section id="view-settings" class="view d-none">
+    <div class="glass card-g">
+      <h5><i class="bi bi-bell me-2"></i>ตั้งค่าการแจ้งเตือน</h5>
+      <div class="form-check form-switch fs-6">
+        <input class="form-check-input" type="checkbox" id="stAuto"><label class="form-check-label" for="stAuto">ส่งแจ้งเตือนอัตโนมัติเมื่อมีการบันทึกรายการใหม่</label>
+      </div>
+    </div>
+    <div class="glass card-g">
+      <div class="d-flex align-items-center mb-2"><h6 class="mb-0"><i class="bi bi-chat-dots-fill me-2" style="color:#3bb78f"></i>LINE Messaging API</h6>
+        <div class="form-check form-switch ms-auto"><input class="form-check-input" type="checkbox" id="stLineOn"></div></div>
+      <label class="form-label" for="stLineToken">Channel Access Token</label>
+      <input id="stLineToken" class="form-control mb-2" autocomplete="off" placeholder="วาง Channel Access Token">
+      <label class="form-label" for="stLineTo">userId / groupId</label>
+      <input id="stLineTo" class="form-control mb-3" autocomplete="off" placeholder="Uxxxxxxxx... หรือ Cxxxxxxxx...">
+      <button class="btn btn-soft btn-test" data-ch="line"><i class="bi bi-send me-1"></i>ทดสอบส่ง LINE</button>
+    </div>
+    <div class="glass card-g">
+      <div class="d-flex align-items-center mb-2"><h6 class="mb-0"><i class="bi bi-telegram me-2" style="color:#4c8df5"></i>Telegram Bot</h6>
+        <div class="form-check form-switch ms-auto"><input class="form-check-input" type="checkbox" id="stTgOn"></div></div>
+      <label class="form-label" for="stTgToken">Bot Token</label>
+      <input id="stTgToken" class="form-control mb-2" autocomplete="off" placeholder="123456:ABC-DEF...">
+      <label class="form-label" for="stTgChat">chat_id</label>
+      <input id="stTgChat" class="form-control mb-3" autocomplete="off" placeholder="เช่น 123456789 หรือ -100123456789">
+      <button class="btn btn-soft btn-test" data-ch="telegram"><i class="bi bi-send me-1"></i>ทดสอบส่ง Telegram</button>
+    </div>
+    <div class="glass card-g">
+      <div class="d-flex align-items-center mb-2"><h6 class="mb-0"><i class="bi bi-envelope-fill me-2" style="color:#a064e6"></i>Email</h6>
+        <div class="form-check form-switch ms-auto"><input class="form-check-input" type="checkbox" id="stMailOn"></div></div>
+      <label class="form-label" for="stMailTo">อีเมลผู้รับ (คั่นหลายอีเมลด้วย ,)</label>
+      <input id="stMailTo" type="text" class="form-control mb-3" autocomplete="off" placeholder="boss@example.com, stock@example.com">
+      <button class="btn btn-soft btn-test" data-ch="email"><i class="bi bi-send me-1"></i>ทดสอบส่ง Email</button>
+    </div>
+    <button class="btn btn-grad w-100" id="btnSaveSettings"><i class="bi bi-save me-1"></i>บันทึกการตั้งค่า</button>
+  </section>
+
+  <!-- ===== หน้า จัดการระบบ (admin) ===== -->
+  <section id="view-admin" class="view d-none">
+    <ul class="nav nav-pills mb-2" id="adminTabs">
+      <li class="nav-item"><a href="#" class="nav-link active" data-tab="users"><i class="bi bi-people me-1"></i>ผู้ใช้</a></li>
+      <li class="nav-item"><a href="#" class="nav-link" data-tab="products"><i class="bi bi-box me-1"></i>สินค้า</a></li>
+      <li class="nav-item"><a href="#" class="nav-link" data-tab="customers"><i class="bi bi-person-check me-1"></i>ลูกค้า</a></li>
+      <li class="nav-item"><a href="#" class="nav-link" data-tab="vendors"><i class="bi bi-truck me-1"></i>ผู้ค้า</a></li>
+      <li class="nav-item"><a href="#" class="nav-link" data-tab="import"><i class="bi bi-upload me-1"></i>นำเข้า</a></li>
+      <li class="nav-item"><a href="#" class="nav-link" data-tab="logs"><i class="bi bi-clock-history me-1"></i>Logs</a></li>
+    </ul>
+    <div class="glass card-g" id="adminBody"></div>
+  </section>
+</main>
+
+<!-- เมนูล่าง (สร้างตาม role) -->
+<nav class="bottom-nav glass d-none" id="bottomNav"></nav>
+
+<!-- พื้นที่พิมพ์ใบบันทึก -->
+<div id="printArea"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+<script>
+/* ============================================================
+   ตั้งค่า (แก้ 2 ค่านี้ก่อนอัปขึ้น GitHub Pages)
+   ============================================================ */
+const API_URL  = 'https://script.google.com/macros/s/AKfycbw8oYFchEZ0jS48oqdj5kxRm4YzO7jkEAFbU1VjE-Shi9pSDlRHPTIleOJEYuEiL272/exec';   // URL ของ Web App (ลงท้าย /exec)
+const LOGO_URL = '';                              // URL รูปโลโก้ (เว้นว่าง = ใช้ไอคอนเริ่มต้น)
+
+/* ====================== ตัวแปรสถานะ ====================== */
+const TYPES = ['รับเข้า','ส่งออก','สโตร์สุขุมวิท','สโตร์ชลบุรี'];
+const TYPE_CLS = {'รับเข้า':'tb-in','ส่งออก':'tb-out','สโตร์สุขุมวิท':'tb-svk','สโตร์ชลบุรี':'tb-cb'};
+const ROLE_TH = {admin:'ผู้ดูแลระบบ', manager:'ผู้จัดการ', sales:'พนักงานขาย', staff:'พนักงาน'};
+const NAV = [  // เมนูและ role ที่เห็น (ฝั่ง Server ตรวจสิทธิ์ซ้ำทุกครั้ง)
+  {id:'scan',     icon:'bi-upc-scan',      label:'สแกน',      roles:['admin','staff']},
+  {id:'search',   icon:'bi-search',        label:'ค้นหา',     roles:['admin','manager','staff']},
+  {id:'stock',    icon:'bi-box-seam',      label:'สต๊อก',     roles:['admin','manager','sales','staff']},
+  {id:'dash',     icon:'bi-bar-chart-line',label:'Dashboard', roles:['admin','manager']},
+  {id:'settings', icon:'bi-gear',          label:'ตั้งค่า',    roles:['admin']},
+  {id:'admin',    icon:'bi-people',        label:'จัดการ',    roles:['admin']}
+];
+const state = { token:null, user:null, meta:null, partners:[], product:null, scanner:null, scanning:false,
+  lastRecord:null, view:null, lastSeen:'', seenMark:'', searchRows:[], stockRows:[], dash:null, charts:{}, adminTab:'users', badgeTimer:null };
+
+/* ====================== Utilities ====================== */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = iso => { if(!iso) return '-'; const p=String(iso).substr(0,10).split('-'); return p.length===3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; };
+const fmtTs = ts => { if(!ts) return '-'; const [d,t]=String(ts).split(' '); return fmtDate(d)+(t?' '+t:''); };
+const fmtNum = n => Number(n||0).toLocaleString('th-TH',{maximumFractionDigits:4});
+const todayLocal = (off=0) => { const d=new Date(); d.setDate(d.getDate()+off); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const typeBadge = t => `<span class="tbadge ${TYPE_CLS[t]||''}">${esc(t)}</span>`;
+const Toast = Swal.mixin({toast:true, position:'top', showConfirmButton:false, timer:2600, timerProgressBar:true});
+const alertErr = (msg, title='เกิดข้อผิดพลาด') => Swal.fire({icon:'error', title, text:msg, confirmButtonText:'ตกลง'});
+const alertWarn = (html, title='กรุณาตรวจสอบ') => Swal.fire({icon:'warning', title, html, confirmButtonText:'ตกลง'});
+function setBusy($b, busy, html){ if(busy){ $b.data('h',$b.html()).prop('disabled',true).html(html||'<span class="spinner-border spinner-border-sm me-2"></span>รอสักครู่..'); } else { $b.prop('disabled',false).html($b.data('h')||$b.html()); } }
+
+/* เรียก API (POST text/plain เพื่อเลี่ยง CORS preflight) */
+async function api(action, params={}){
+  if(!API_URL || API_URL.indexOf('PASTE_YOUR')>=0){ return {success:false, message:'ยังไม่ได้ตั้งค่า API_URL ในไฟล์ index.html'}; }
+  try{
+    const res = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({action, token:state.token, params})});
+    const data = await res.json();
+    if(data.code==='AUTH'){ await forceLogout(data.message); }
+    else if(data.code==='MUST_CHANGE'){ await forceChangePassword(); }
+    return data;
+  }catch(e){ return {success:false, message:'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'}; }
+}
+
+/* ฟอร์ม popup ทั่วไปด้วย SweetAlert2 */
+function formDialog(title, fields, values={}, confirmText='บันทึก'){
+  const html = fields.map(f=>{
+    const id='fd_'+f.key, v=values[f.key] ?? '';
+    let inp;
+    if(f.type==='select') inp=`<select id="${id}" class="form-select" ${f.readonly?'disabled':''}>`+f.options.map(o=>{
+      const ov=typeof o==='object'?o.value:o, ol=typeof o==='object'?o.label:o;
+      return `<option value="${esc(ov)}" ${String(ov)===String(v)?'selected':''}>${esc(ol)}</option>`;}).join('')+'</select>';
+    else if(f.type==='textarea') inp=`<textarea id="${id}" class="form-control" rows="2">${esc(v)}</textarea>`;
+    else inp=`<input id="${id}" type="${f.type||'text'}" class="form-control" value="${esc(v)}" ${f.readonly?'readonly':''} placeholder="${esc(f.placeholder||'')}" autocomplete="off">`;
+    return `<div class="text-start mb-2"><label class="form-label small" for="${id}">${esc(f.label)}</label>${inp}</div>`;
+  }).join('');
+  return Swal.fire({title, html, showCancelButton:true, confirmButtonText:confirmText, cancelButtonText:'ยกเลิก', focusConfirm:false,
+    preConfirm:()=>{ const o={}; fields.forEach(f=>o[f.key]=$('#fd_'+f.key).val()); return o; }})
+    .then(r=>r.isConfirmed?r.value:null);
+}
+function downloadCsv(name, rows){
+  const csv='\uFEFF'+rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+
+/* ====================== Auth ====================== */
+$('#togglePw').on('click',()=>{ const i=$('#lgPass'); const show=i.attr('type')==='password'; i.attr('type',show?'text':'password'); $('#togglePw i').attr('class','bi '+(show?'bi-eye-slash':'bi-eye')); });
+
+$('#loginForm').on('submit', async e=>{
+  e.preventDefault();
+  const $b=$('#btnLogin'); setBusy($b,true);
+  const r = await api('login',{username:$('#lgUser').val().trim(), password:$('#lgPass').val()});
+  setBusy($b,false);
+  if(!r.success) return alertErr(r.message,'เข้าสู่ระบบไม่สำเร็จ');
+  state.token=r.token; localStorage.setItem('stk_token', r.token);
+  state.user=r.user; $('#lgPass').val('');
+  if(r.user.mustChange){ await forceChangePassword(); }
+  await startApp();
+});
+
+/* บังคับเปลี่ยนรหัสผ่าน (ล็อกอินครั้งแรก / ถูกรีเซ็ต) */
+async function forceChangePassword(){
+  if(state.changing) return; state.changing=true;
+  let done=false;
+  while(!done){
+    const r = await Swal.fire({title:'เปลี่ยนรหัสผ่าน', icon:'info', allowOutsideClick:false, allowEscapeKey:false, confirmButtonText:'บันทึกรหัสผ่านใหม่',
+      html:`<p class="small text-muted">ต้องเปลี่ยนรหัสผ่านก่อนเริ่มใช้งาน<br>(อย่างน้อย 8 ตัว มีตัวอักษรและตัวเลข)</p>
+        <input id="pw0" type="password" class="form-control mb-2" placeholder="รหัสผ่านเดิม" autocomplete="current-password">
+        <input id="pw1" type="password" class="form-control mb-2" placeholder="รหัสผ่านใหม่" autocomplete="new-password">
+        <input id="pw2" type="password" class="form-control" placeholder="ยืนยันรหัสผ่านใหม่" autocomplete="new-password">`,
+      preConfirm:async ()=>{
+        const a=$('#pw0').val(), b=$('#pw1').val(), c=$('#pw2').val();
+        if(!a||!b) { Swal.showValidationMessage('กรุณากรอกให้ครบ'); return false; }
+        if(b!==c) { Swal.showValidationMessage('รหัสผ่านใหม่ไม่ตรงกัน'); return false; }
+        const res = await api('changePassword',{oldPassword:a,newPassword:b});
+        if(!res.success){ Swal.showValidationMessage(res.message); return false; }
+        return true; }});
+    if(r.isConfirmed){ done=true; }
+  }
+  state.user.mustChange=false; state.changing=false;
+  await Toast.fire({icon:'success', title:'เปลี่ยนรหัสผ่านเรียบร้อย'});
+}
+async function forceLogout(msg){
+  state.token=null; localStorage.removeItem('stk_token'); stopBadgePolling(); await stopCamera();
+  $('#bottomNav,#userChip').addClass('d-none'); showOnly('login'); $('#pageSub').text('กรุณาเข้าสู่ระบบ');
+  if(msg) Toast.fire({icon:'warning', title:msg});
+}
+async function logout(){
+  await api('logout'); await forceLogout();
+}
+$('#userChip').on('click', async ()=>{
+  const r = await Swal.fire({title:state.user.name, html:`<div class="text-muted">${esc(ROLE_TH[state.user.role])} · ${esc(state.user.username)}</div>`,
+    showCancelButton:true, showDenyButton:true, confirmButtonText:'<i class="bi bi-key me-1"></i>เปลี่ยนรหัสผ่าน',
+    denyButtonText:'<i class="bi bi-box-arrow-right me-1"></i>ออกจากระบบ', cancelButtonText:'ปิด'});
+  if(r.isDenied){
+    const c = await Swal.fire({icon:'question', title:'ออกจากระบบ?', showCancelButton:true, confirmButtonText:'ออกจากระบบ', cancelButtonText:'ยกเลิก'});
+    if(c.isConfirmed) logout();
+  } else if(r.isConfirmed){
+    const v = await formDialog('เปลี่ยนรหัสผ่าน',[
+      {key:'o',label:'รหัสผ่านเดิม',type:'password'},{key:'n',label:'รหัสผ่านใหม่ (≥8 ตัว มีตัวอักษรและตัวเลข)',type:'password'},{key:'c',label:'ยืนยันรหัสผ่านใหม่',type:'password'}]);
+    if(!v) return;
+    if(v.n!==v.c) return alertErr('รหัสผ่านใหม่ไม่ตรงกัน');
+    const res = await api('changePassword',{oldPassword:v.o,newPassword:v.n});
+    res.success ? Swal.fire({icon:'success',title:'สำเร็จ',text:res.message}) : alertErr(res.message);
+  }
+});
+
+/* เริ่มระบบหลังล็อกอิน: สร้างเมนูตาม role แล้วเข้าหน้าแรก */
+async function startApp(){
+  const u=state.user;
+  $('#userChip').removeClass('d-none'); $('#userChipTxt').text(u.name);
+  $('#pageSub').text(ROLE_TH[u.role]);
+  const items = NAV.filter(n=>n.roles.includes(u.role));
+  $('#bottomNav').removeClass('d-none').html(items.map(n=>
+    `<button class="nav-item" data-view="${n.id}"><i class="bi ${n.icon}"></i><span>${n.label}</span>${['search','dash'].includes(n.id)?'<span class="nav-badge d-none" data-badge></span>':''}</button>`).join(''));
+  $('#bottomNav .nav-item').on('click', function(){ showView($(this).data('view')); });
+  if(!['sales'].includes(u.role)){ api('getMeta').then(m=>{ if(m.success){ state.meta=m; state.partners=m.partners; initFilters(); } }); }
+  else { api('getMeta').then(m=>{ if(m.success) state.meta=m; }); }
+  const first = {admin:'scan', staff:'scan', manager:'dash', sales:'stock'}[u.role];
+  showView(first);
+  if(['admin','manager','staff'].includes(u.role)){ pollBadge(); startBadgePolling(); }
+}
+
+/* ====================== Navigation ====================== */
+function showOnly(id){ $('.view').addClass('d-none'); $('#view-'+id).removeClass('d-none').css('animation','none').each(function(){ void this.offsetWidth; }).css('animation',''); }
+async function showView(id){
+  if(state.view==='scan' && id!=='scan') await stopCamera();
+  state.view=id; showOnly(id);
+  $('#bottomNav .nav-item').removeClass('active').filter(`[data-view="${id}"]`).addClass('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(id==='scan'){ if(!state.product && $('#resultCard').hasClass('d-none')) startCamera(); }
+  if(id==='search') enterSearch();
+  if(id==='stock') { if(!state.stockRows.length) loadStock(); }
+  if(id==='dash') loadDash();
+  if(id==='settings') loadSettings();
+  if(id==='admin') loadAdminTab(state.adminTab);
+}
+
+/* ====================== Notification Badge ====================== */
+function setBadge(n){
+  $('[data-badge]').each(function(){ const $b=$(this);
+    if(n>0){ $b.text(n>99?'99+':n).removeClass('d-none').addClass('pulse'); } else { $b.addClass('d-none').removeClass('pulse'); } });
+}
+async function pollBadge(){
+  if(!state.token || document.hidden || state.view==='search') return;
+  const r = await api('getBadge'); if(r.success){ state.lastSeen=r.lastSeen; setBadge(r.count); }
+}
+function startBadgePolling(){ stopBadgePolling(); state.badgeTimer=setInterval(pollBadge,30000); }
+function stopBadgePolling(){ if(state.badgeTimer) clearInterval(state.badgeTimer); state.badgeTimer=null; }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pollBadge(); });
+
+/* ====================== สแกน / กล้อง ====================== */
+function buildTypeRadios(){
+  $('#typeGroup').html(TYPES.map((t,i)=>`<input type="radio" class="btn-check" name="fType" id="ft${i}" value="${t}"><label class="btn btn-type" for="ft${i}">${t}</label>`).join(''));
+}
+buildTypeRadios();
+
+async function startCamera(){
+  if(state.scanning) return;
+  if(typeof Html5Qrcode==='undefined') return alertErr('โหลดไลบรารีสแกนไม่สำเร็จ กรุณารีเฟรชหน้าหรือพิมพ์รหัสเอง');
+  $('#readerPh').addClass('d-none');
+  state.scanner = new Html5Qrcode('reader');
+  try{
+    await state.scanner.start({facingMode:'environment'},
+      {fps:10, qrbox:(w,h)=>{const s=Math.min(w,h); return {width:Math.floor(s*.85), height:Math.floor(s*.6)};}},
+      txt=>onScanned(txt), ()=>{});
+    state.scanning=true; $('#readerWrap').addClass('scanning'); $('#btnCam').html('<i class="bi bi-camera-video-off me-1"></i>ปิดกล้อง');
+  }catch(err){
+    state.scanning=false; $('#readerPh').removeClass('d-none').html('<i class="bi bi-camera-video-off"></i><div>เปิดกล้องไม่ได้</div>');
+    cameraError(err);
+  }
+}
+async function stopCamera(){
+  if(state.scanner && state.scanning){ try{ await state.scanner.stop(); }catch(e){} try{ state.scanner.clear(); }catch(e){} }
+  state.scanning=false; $('#readerWrap').removeClass('scanning');
+  $('#btnCam').html('<i class="bi bi-camera-video me-1"></i>เปิดกล้องอีกครั้ง');
+  if(state.view==='scan') $('#readerPh').removeClass('d-none').html('<i class="bi bi-camera-video-off"></i><div>กล้องปิดอยู่ — กด "เปิดกล้องอีกครั้ง"</div>');
+}
+function cameraError(err){
+  const m=String(err&&err.message||err);
+  let tip='ตรวจสอบว่าเปิดเว็บผ่าน https:// และอนุญาตการใช้กล้อง';
+  if(/Permission|NotAllowed|denied/i.test(m)) tip='คุณยังไม่ได้อนุญาตให้ใช้กล้อง<br><b>วิธีแก้ (Chrome Android):</b><ol class="text-start small mt-2"><li>แตะไอคอน 🔒 ข้างช่องที่อยู่เว็บ</li><li>เลือก "สิทธิ์" → "กล้อง" → "อนุญาต"</li><li>รีเฟรชหน้า แล้วกด "เปิดกล้องอีกครั้ง"</li></ol>';
+  else if(/NotFound|Devices/i.test(m)) tip='ไม่พบกล้องในอุปกรณ์นี้';
+  else if(/NotReadable|in use/i.test(m)) tip='กล้องถูกใช้งานโดยแอปอื่นอยู่ กรุณาปิดแอปนั้นก่อน';
+  Swal.fire({icon:'warning', title:'เปิดกล้องไม่ได้', html:tip+'<div class="small mt-2">หรือพิมพ์รหัสในช่อง "รหัส" แล้วกดตรวจสอบแทนได้</div>', confirmButtonText:'ตกลง'});
+}
+$('#btnCam').on('click',()=> state.scanning ? stopCamera() : startCamera());
+
+let checking=false;
+async function onScanned(text){
+  if(checking) return;
+  await stopCamera();
+  $('#codeInput').val(String(text).trim());
+  checkCode();
+}
+$('#btnCheck').on('click', async ()=>{ await stopCamera(); checkCode(); });
+$('#codeInput').on('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#btnCheck').click(); } });
+
+async function checkCode(){
+  const code=$('#codeInput').val().trim();
+  if(!code) return alertWarn('กรุณาสแกนหรือพิมพ์รหัสก่อน');
+  if(checking) return; checking=true;
+  Swal.fire({title:'กำลังตรวจสอบ...', allowOutsideClick:false, didOpen:()=>Swal.showLoading()});
+  const r = await api('checkProduct',{code});
+  checking=false; Swal.close();
+  if(!r.success){ resetForm(); return alertErr(r.message); }
+  if(!r.found){
+    resetForm(); $('#codeInput').val('');
+    await Swal.fire({icon:'error', title:'ไม่พบรหัสสินค้า', text:`ไม่พบรหัส "${code}" ในทะเบียนสินค้า`, confirmButtonText:'สแกนใหม่'});
+    startCamera(); return;
+  }
+  state.product=r;
+  $('#pName').text(r.name); $('#pCode').text(r.code); $('#pCat').text(r.category||'-'); $('#pUnit').text(r.unit||'-');
+  $('#codeInput').val(r.code);
+  $('#productCard,#txForm').removeClass('d-none'); $('#resultCard').addClass('d-none');
+  setTimeout(()=>document.getElementById('productCard').scrollIntoView({behavior:'smooth',block:'start'}),100);
+}
+function resetForm(){
+  state.product=null;
+  $('#productCard,#txForm,#resultCard').addClass('d-none');
+  $('#txForm')[0].reset(); $('#fPCode').prop('disabled',true).html('<option value="">-- เลือกประเภทก่อน --</option>');
+  $('#txForm .is-invalid').removeClass('is-invalid'); $('#typeGroup').removeClass('border border-danger rounded');
+}
+/* ผู้ค้า-ลูกค้า: โหลดรายชื่อตามประเภทที่เลือก */
+$('#fPType').on('change', function(){
+  const t=this.value, $c=$('#fPCode');
+  if(!t){ $c.prop('disabled',true).html('<option value="">-- เลือกประเภทก่อน --</option>'); return; }
+  const list=state.partners.filter(p=>p.type===t);
+  $c.prop('disabled',false).html('<option value="">-- เลือก --</option>'+list.map(p=>`<option value="${esc(p.code)}">${esc(p.code)} - ${esc(p.name)}</option>`).join(''));
+});
+/* วันหมดอายุ: ใส่ / ให้อัตโนมัติ */
+$('#fExp').on('input', function(){
+  const d=this.value.replace(/\D/g,'').substr(0,8); let o=d;
+  if(d.length>4) o=d.substr(0,2)+'/'+d.substr(2,2)+'/'+d.substr(4); else if(d.length>2) o=d.substr(0,2)+'/'+d.substr(2);
+  this.value=o;
+});
+function validExpiry(s){
+  if(!s) return true;
+  const m=s.match(/^(\d{2})\/(\d{2})\/(\d{2}|\d{4})$/); if(!m) return false;
+  let y=+m[3]; if(m[3].length===2) y+=2000; if(y>2400) y-=543;
+  const dt=new Date(Date.UTC(y,+m[2]-1,+m[1])); return dt.getUTCFullYear()===y && dt.getUTCMonth()===+m[2]-1 && dt.getUTCDate()===+m[1];
+}
+
+let saving=false;
+$('#txForm').on('submit', async e=>{
+  e.preventDefault(); if(saving) return;
+  const d={ code:state.product&&state.product.code, type:$('input[name=fType]:checked').val(), qty:$('#fQty').val(), ref:$('#fRef').val().trim(),
+    partnerType:$('#fPType').val(), partnerCode:$('#fPCode').val(), expiry:$('#fExp').val().trim(), note:$('#fNote').val().trim() };
+  /* ตรวจฝั่ง Client (Server ตรวจซ้ำอีกครั้ง) */
+  const errs=[]; $('#txForm .is-invalid').removeClass('is-invalid'); $('#typeGroup').removeClass('border border-danger rounded');
+  if(!d.code) errs.push('ไม่พบรหัสสินค้า');
+  if(!d.type){ errs.push('เลือกรับเข้า-ส่งออก'); $('#typeGroup').addClass('border border-danger rounded'); }
+  if(!(Number(d.qty)>0)){ errs.push('จำนวนต้องมากกว่า 0'); $('#fQty').addClass('is-invalid'); }
+  if(!d.ref){ errs.push('กรอกเอกสารอ้างอิง'); $('#fRef').addClass('is-invalid'); }
+  if(!d.partnerType){ errs.push('เลือกผู้ค้า/ลูกค้า'); $('#fPType').addClass('is-invalid'); }
+  if(!d.partnerCode){ errs.push('เลือกรหัสผู้ค้า-ลูกค้า'); $('#fPCode').addClass('is-invalid'); }
+  if(!validExpiry(d.expiry)){ errs.push('วันหมดอายุไม่ถูกต้อง (วว/ดด/ปป)'); $('#fExp').addClass('is-invalid'); }
+  if(errs.length) return alertWarn('<ul class="text-start mb-0">'+errs.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>');
+
+  saving=true; const $b=$('#btnSave'); setBusy($b,true);   // ป้องกันกดซ้ำ
+  Swal.fire({title:'รอสักครู่..', text:'กำลังบันทึกข้อมูล', allowOutsideClick:false, allowEscapeKey:false, didOpen:()=>Swal.showLoading()});
+  const r = await api('saveTransaction', d);
+  saving=false; setBusy($b,false); Swal.close();
+  if(!r.success) return alertErr(r.message,'บันทึกไม่สำเร็จ');
+  state.lastRecord = r.record;
+  const n = (r.notify||[]).map(x=>`${x.channel} ${x.ok?'✓':'✗'}`).join(' · ');
+  await Swal.fire({icon:'success', title:'บันทึกสำเร็จ', text:'บันทึกข้อมูลเรียบร้อยแล้ว', footer:n?('แจ้งเตือน: '+esc(n)):'', confirmButtonText:'ดูรายละเอียด'});
+  showResult(r.record);
+});
+function showResult(rec){
+  const rows=[['รหัส',rec.code],['ชื่อสินค้า',rec.name],['รายการ',rec.type],['จำนวน',fmtNum(rec.qty)+' '+(rec.unit||'')],['เอกสารอ้างอิง',rec.ref],
+    ['ผู้ค้า-ลูกค้า',`${rec.partnerType}: ${rec.partnerCode} ${rec.partnerName}`],['วันหมดอายุ',fmtDate(rec.expiry)],['หมายเหตุ',rec.note||'-'],
+    ['เวลาที่บันทึก',fmtTs(rec.ts)],['ผู้บันทึก',rec.user]];
+  $('#resultBody').html(rows.map(r=>`<tr><td>${r[0]}</td><td class="fw-semibold">${esc(r[1])}</td></tr>`).join(''));
+  $('#txForm,#productCard').addClass('d-none'); $('#resultCard').removeClass('d-none');
+  setTimeout(()=>document.getElementById('resultCard').scrollIntoView({behavior:'smooth'}),100);
+}
+$('#btnRescan').on('click',()=>{ resetForm(); $('#codeInput').val(''); state.lastRecord=null; window.scrollTo({top:0,behavior:'smooth'}); startCamera(); });
+$('#btnPrintNew').on('click',()=> printSlip(state.lastRecord));
+
+/* พิมพ์ใบบันทึก → เลือก "บันทึกเป็น PDF" ในหน้าต่างพิมพ์ */
+function printSlip(r){
+  if(!r) return;
+  const rows=[['เลขที่รายการ',r.id||'-'],['วันเวลา',fmtTs(r.ts)],['รหัสสินค้า',r.code],['ชื่อสินค้า',r.name],['ประเภทสินค้า',r.category||'-'],
+    ['รายการ',r.type],['จำนวน',fmtNum(r.qty)+' '+(r.unit||'')],['เอกสารอ้างอิง',r.ref],['คู่ค้า',`${r.partnerType}: ${r.partnerCode} ${r.partnerName}`],
+    ['วันหมดอายุ',fmtDate(r.expiry)],['หมายเหตุ',r.note||'-'],['ผู้บันทึก',r.user]];
+  $('#printArea').html(`${LOGO_URL?`<div style="text-align:center"><img src="${esc(LOGO_URL)}" style="height:60px"></div>`:''}
+    <h2>ใบบันทึกรายการสต๊อก (ยืม-คืน / รับเข้า-ส่งออก)</h2>
+    <table>${rows.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('')}</table>
+    <div class="sign"><div>ผู้ทำรายการ</div><div>ผู้ตรวจสอบ / ผู้รับ</div></div>`);
+  document.title='ใบบันทึก-'+(r.id||r.code);
+  setTimeout(()=>{ window.print(); document.title='ระบบสแกนสต๊อกสินค้า'; },150);
+}
+
+/* ====================== ค้นหา ====================== */
+function initFilters(){
+  const m=state.meta; if(!m) return;
+  $('#sCat').html('<option value="">ทั้งหมด</option>'+m.categories.map(c=>`<option>${esc(c)}</option>`).join(''));
+  $('#partnerList').html(m.partners.map(p=>`<option value="${esc(p.code+' - '+p.name)}">${esc(p.type)}</option>`).join(''));
+  $('#dTop').html('<option value="">ทั้งหมด</option>'+TYPES.map(t=>`<option>${t}</option>`).join(''));
+}
+$('#sTypes').html(TYPES.map((t,i)=>`<input type="checkbox" class="btn-check" id="st${i}" value="${t}"><label class="btn btn-type btn-sm" for="st${i}">${t}</label>`).join(''));
+
+async function enterSearch(){
+  const role=state.user.role;
+  $('#sCancelWrap').toggleClass('d-none', !['admin','manager'].includes(role));
+  $('#btnSearchCsv').toggleClass('d-none', !['admin','manager'].includes(role));
+  if(!$('#sFrom').val()){ $('#sFrom').val(todayLocal(-30)); $('#sTo').val(todayLocal()); }
+  state.seenMark = state.lastSeen || '';      // เก็บเวลาเดิมไว้ไฮไลต์รายการใหม่
+  await runSearch();
+  const r = await api('markSeen'); if(r.success){ state.lastSeen=r.lastSeen; setBadge(0); }
+}
+$('#searchForm').on('submit',e=>{ e.preventDefault(); runSearch(); });
+$('#btnSearchClear').on('click',()=>{ $('#searchForm')[0].reset(); $('#sFrom').val(todayLocal(-30)); $('#sTo').val(todayLocal()); $('#sTypes input').prop('checked',false); runSearch(); });
+
+async function runSearch(){
+  const $b=$('#btnSearch'); setBusy($b,true);
+  $('#sBody').html('<tr><td colspan="12"><div class="skel"></div></td></tr>');
+  const f={ dateFrom:$('#sFrom').val(), dateTo:$('#sTo').val(), types:$('#sTypes input:checked').map((i,e)=>e.value).get(),
+    partner:$('#sPartner').val().trim(), category:$('#sCat').val(), q:$('#sQ').val().trim(), includeCancelled:$('#sCancel').is(':checked') };
+  const r = await api('searchTransactions', f);
+  setBusy($b,false);
+  if(!r.success){ $('#sBody').empty(); return alertErr(r.message); }
+  state.searchRows=r.rows; renderSearch(r);
+}
+function renderSearch(r){
+  const isAdmin=state.user.role==='admin', canPrint=['admin','staff'].includes(state.user.role);
+  $('#sSummary').html(
+    `<div class="chip-stat"><div class="n">${fmtNum(r.count)}</div><div class="l">จำนวนรายการ</div></div>`+
+    `<div class="chip-stat" style="background:linear-gradient(135deg,#dfe6ff,#f0d9ff)"><div class="n">${fmtNum(r.total)}</div><div class="l">ผลรวมจำนวน</div></div>`+
+    TYPES.map(t=>`<div class="chip-stat"><div class="n">${fmtNum(r.byType[t])}</div><div class="l">${typeBadge(t)}</div></div>`).join('')+
+    (r.truncated?'<div class="small text-danger w-100">แสดง 1,000 รายการแรก กรุณาจำกัดเงื่อนไขการค้นหา</div>':''));
+  $('#sHead').html('<tr><th>เวลา</th><th>รหัส</th><th>สินค้า</th><th>ประเภทสินค้า</th><th>รายการ</th><th class="text-end">จำนวน</th><th>เอกสาร</th><th>คู่ค้า</th><th>หมดอายุ</th><th>หมายเหตุ</th><th>ผู้บันทึก</th>'+((isAdmin||canPrint)?'<th></th>':'')+'</tr>');
+  if(!r.rows.length){ $('#sBody').html('<tr><td colspan="12" class="text-center text-muted py-4"><i class="bi bi-inbox fs-3 d-block"></i>ไม่พบข้อมูล</td></tr>'); return; }
+  $('#sBody').html(r.rows.map((t,i)=>{
+    const isNew = state.seenMark && t.ts>state.seenMark && !String(t.user).includes('('+state.user.username+')');
+    const cancelled=t.status==='ยกเลิก';
+    return `<tr class="${cancelled?'row-cancel':''} ${isNew?'row-new':''}"><td class="text-nowrap">${fmtTs(t.ts)}${isNew?' <span class="badge bg-danger">ใหม่</span>':''}</td><td>${esc(t.code)}</td><td>${esc(t.name)}</td><td>${esc(t.category)}</td>
+      <td>${typeBadge(t.type)}</td><td class="text-end fw-semibold">${fmtNum(t.qty)}</td><td>${esc(t.ref)}</td><td>${esc(t.partnerCode)} ${esc(t.partnerName)}</td>
+      <td class="text-nowrap">${fmtDate(t.expiry)}</td><td>${esc(t.note)}</td><td>${esc(t.user)}</td>
+      ${(isAdmin||canPrint)?`<td class="text-nowrap">${canPrint?`<button class="btn btn-soft btn-sm act-print" data-i="${i}" title="พิมพ์"><i class="bi bi-printer"></i></button> `:''}${isAdmin&&!cancelled?`<button class="btn btn-soft btn-sm act-edit" data-i="${i}" title="แก้ไข"><i class="bi bi-pencil"></i></button> <button class="btn btn-soft btn-sm act-cancel text-danger" data-i="${i}" title="ยกเลิก"><i class="bi bi-x-octagon"></i></button>`:''}</td>`:''}</tr>`;
+  }).join(''));
+}
+$('#sBody').on('click','.act-print',function(){ printSlip(state.searchRows[$(this).data('i')]); });
+$('#sBody').on('click','.act-edit',async function(){
+  const t=state.searchRows[$(this).data('i')];
+  const v = await formDialog('แก้ไขรายการ '+t.code,[
+    {key:'type',label:'รับเข้า-ส่งออก',type:'select',options:TYPES},{key:'qty',label:'จำนวน',type:'number'},{key:'ref',label:'เอกสารอ้างอิง'},
+    {key:'partnerType',label:'ประเภทคู่ค้า',type:'select',options:['ผู้ค้า','ลูกค้า']},{key:'partnerCode',label:'รหัสผู้ค้า-ลูกค้า'},
+    {key:'expiry',label:'วันหมดอายุ (วว/ดด/ปป)',placeholder:'วว/ดด/ปป'},{key:'note',label:'หมายเหตุ',type:'textarea'}],
+    {type:t.type,qty:t.qty,ref:t.ref,partnerType:t.partnerType,partnerCode:t.partnerCode,expiry:t.expiry?fmtDate(t.expiry):'',note:t.note});
+  if(!v) return;
+  const r = await api('updateTransaction', Object.assign({id:t.id}, v));
+  if(!r.success) return alertErr(r.message);
+  Toast.fire({icon:'success',title:r.message}); runSearch();
+});
+$('#sBody').on('click','.act-cancel',async function(){
+  const t=state.searchRows[$(this).data('i')];
+  const r0 = await Swal.fire({icon:'warning', title:'ยกเลิกรายการ?', html:`${esc(t.code)} ${esc(t.name)}<br>${esc(t.type)} ${fmtNum(t.qty)}`, input:'text', inputPlaceholder:'เหตุผลการยกเลิก *',
+    showCancelButton:true, confirmButtonText:'ยืนยันยกเลิกรายการ', cancelButtonText:'ปิด', inputValidator:v=>!v&&'กรุณาระบุเหตุผล'});
+  if(!r0.isConfirmed) return;
+  const r = await api('cancelTransaction',{id:t.id, reason:r0.value});
+  if(!r.success) return alertErr(r.message);
+  Toast.fire({icon:'success',title:r.message}); runSearch();
+});
+$('#btnSearchCsv').on('click',()=>{
+  downloadCsv('transactions.csv',[['เวลา','รหัส','สินค้า','ประเภทสินค้า','รายการ','จำนวน','เอกสาร','ประเภทคู่ค้า','รหัสคู่ค้า','ชื่อคู่ค้า','หมดอายุ','หมายเหตุ','ผู้บันทึก','สถานะ']]
+    .concat(state.searchRows.map(t=>[t.ts,t.code,t.name,t.category,t.type,t.qty,t.ref,t.partnerType,t.partnerCode,t.partnerName,t.expiry,t.note,t.user,t.status])));
+});
+
+/* ====================== สินค้าคงเหลือ ====================== */
+$('#stockForm').on('submit',e=>{ e.preventDefault(); loadStock(); });
+async function loadStock(){
+  $('#stockList').html('<div class="col-12"><div class="skel"></div></div>');
+  const r = await api('stockLookup',{q:$('#stQ').val().trim()});
+  if(!r.success){ $('#stockList').empty(); return alertErr(r.message); }
+  state.stockRows=r.items;
+  $('#btnStockCsv').toggleClass('d-none', !['admin','manager'].includes(state.user.role));
+  if(!r.items.length){ $('#stockList').html('<div class="col-12 text-center text-muted py-4"><i class="bi bi-inbox fs-2 d-block"></i>ไม่พบสินค้า</div>'); return; }
+  $('#stockList').html(r.items.map(b=>`<div class="col-12 col-md-6 col-lg-4"><div class="stock-card h-100">
+    <div class="d-flex justify-content-between align-items-start gap-2"><div><div class="fw-bold">${esc(b.name)}</div><div class="small text-muted">${esc(b.code)} · ${esc(b.category||'-')}</div></div>
+    <div class="text-end"><div class="bal ${b.balance<=0?'low':''}">${fmtNum(b.balance)}</div><div class="small text-muted">${esc(b.unit||'')} คงเหลือ</div></div></div>
+    <hr class="my-2"><div class="d-flex flex-wrap gap-2 small">
+    <span class="tbadge tb-in">รับเข้า ${fmtNum(b.inQty)}</span><span class="tbadge tb-out">ส่งออก ${fmtNum(b.outQty)}</span>
+    <span class="tbadge tb-svk">สุขุมวิท ${fmtNum(b.svk)}</span><span class="tbadge tb-cb">ชลบุรี ${fmtNum(b.cb)}</span></div></div></div>`).join(''));
+}
+$('#btnStockCsv').on('click',()=> downloadCsv('stock.csv',[['รหัส','ชื่อ','ประเภท','หน่วย','รับเข้า','ส่งออก','สโตร์สุขุมวิท','สโตร์ชลบุรี','คงเหลือ']]
+  .concat(state.stockRows.map(b=>[b.code,b.name,b.category,b.unit,b.inQty,b.outQty,b.svk,b.cb,b.balance]))));
+
+/* ====================== Dashboard ====================== */
+const WIDGETS = [
+  {id:'kpi_in',  label:'การ์ด: รับเข้า',          kind:'kpi', type:'รับเข้า', icon:'bi-box-arrow-in-down', bg:'var(--t-in)'},
+  {id:'kpi_out', label:'การ์ด: ส่งออก',           kind:'kpi', type:'ส่งออก', icon:'bi-box-arrow-up', bg:'var(--t-out)'},
+  {id:'kpi_svk', label:'การ์ด: สโตร์สุขุมวิท',    kind:'kpi', type:'สโตร์สุขุมวิท', icon:'bi-shop', bg:'var(--t-svk)'},
+  {id:'kpi_cb',  label:'การ์ด: สโตร์ชลบุรี',      kind:'kpi', type:'สโตร์ชลบุรี', icon:'bi-shop-window', bg:'var(--t-cb)'},
+  {id:'expiring',label:'สินค้าใกล้หมดอายุ',       kind:'list', col:'col-12 col-lg-6'},
+  {id:'topProd', label:'Top 5 สินค้า (รายการ)',   kind:'list', col:'col-12 col-lg-3'},
+  {id:'topPart', label:'Top 5 คู่ค้า (รายการ)',   kind:'list', col:'col-12 col-lg-3'},
+  {id:'ch_trend',label:'กราฟแนวโน้มรายวัน',        kind:'chart', col:'col-12 col-lg-8', types:['line','bar'], def:'line'},
+  {id:'ch_share',label:'กราฟสัดส่วนตามประเภทรายการ',kind:'chart', col:'col-12 col-lg-4', types:['doughnut','pie','bar'], def:'doughnut'},
+  {id:'ch_prod', label:'กราฟ Top สินค้า',          kind:'chart', col:'col-12 col-lg-6', types:['bar','line','pie','doughnut'], def:'bar'},
+  {id:'ch_part', label:'กราฟ Top คู่ค้า',          kind:'chart', col:'col-12 col-lg-6', types:['bar','line','pie','doughnut'], def:'bar'},
+  {id:'ch_cat',  label:'กราฟตามประเภทสินค้า',      kind:'chart', col:'col-12 col-lg-6', types:['pie','doughnut','bar'], def:'pie'}
+];
+const CHART_TH={line:'เส้น',bar:'แท่ง',pie:'วงกลม',doughnut:'โดนัท'};
+const PALETTE=['#7f9cf5','#a78bfa','#e0a3f5','#f5a3c7','#8fd3f4','#b5b9ff','#d4b5ff','#ffc2e2'];
+const TYPE_COLOR={'รับเข้า':'#7cc8e6','ส่งออก':'#f59cc7','สโตร์สุขุมวิท':'#8197f2','สโตร์ชลบุรี':'#b995f2'};
+
+function prefsKey(){ return 'stk_dash_'+state.user.username; }
+function getPrefs(){
+  let p={}; try{ p=JSON.parse(localStorage.getItem(prefsKey())||'{}'); }catch(e){}
+  p.hidden=p.hidden||[]; p.types=p.types||{}; return p;
+}
+function savePrefs(p){
+  localStorage.setItem(prefsKey(), JSON.stringify(p));
+  api('saveDashPrefs',{prefs:JSON.stringify(p)});     // เก็บลงชีต Settings ด้วย (ใช้ข้ามเครื่องได้)
+}
+async function loadDash(){
+  $('#dashGrid').html('<div class="col-12"><div class="skel"></div></div><div class="col-12"><div class="skel"></div></div>');
+  const r = await api('getDashboard',{days:+$('#dDays').val(), expDays:+$('#dExp').val(), topType:$('#dTop').val()});
+  if(!r.success){ $('#dashGrid').empty(); return alertErr(r.message); }
+  if(r.prefs){ try{ localStorage.setItem(prefsKey(), r.prefs); }catch(e){} }   // ใช้ค่าจากชีตเป็นหลัก
+  state.dash=r; renderDash();
+}
+$('#btnDashReload').on('click',loadDash); $('#dDays,#dExp,#dTop').on('change',loadDash);
+
+function renderDash(){
+  const d=state.dash, p=getPrefs();
+  Object.values(state.charts).forEach(c=>c.destroy()); state.charts={};
+  const html=WIDGETS.filter(w=>!p.hidden.includes(w.id)).map(w=>{
+    if(w.kind==='kpi'){ const t=d.totals[w.type];
+      return `<div class="col-6 col-lg-3"><div class="kpi" style="background:${w.bg}"><div class="d-flex justify-content-between"><div class="small fw-semibold">${w.type}</div><i class="bi ${w.icon}"></i></div>
+        <div class="n">${fmtNum(t.qty)}</div><div class="small text-muted">${fmtNum(t.count)} รายการ / ${d.days} วัน</div></div></div>`; }
+    if(w.kind==='list'){ return `<div class="${w.col}"><div class="glass card-g h-100 mb-0"><div class="w-title"><h6 class="mb-0"><i class="bi ${w.id==='expiring'?'bi-hourglass-split':w.id==='topProd'?'bi-trophy':'bi-people'} me-2"></i>${w.label}</h6></div><ul class="list-clean">${listHtml(w.id,d)}</ul></div></div>`; }
+    const cur=p.types[w.id]||w.def;
+    return `<div class="${w.col}"><div class="glass card-g h-100 mb-0"><div class="w-title"><h6 class="mb-0">${w.label}</h6>
+      <select class="form-select chart-type" data-id="${w.id}">${w.types.map(t=>`<option value="${t}" ${t===cur?'selected':''}>${CHART_TH[t]}</option>`).join('')}</select></div>
+      <div class="chart-box"><canvas id="cv_${w.id}"></canvas></div></div></div>`;
+  }).join('');
+  $('#dashGrid').html(html || '<div class="col-12 text-center text-muted py-4">ไม่ได้เลือกการ์ด/กราฟใดๆ — กด "เลือกการ์ด/กราฟ"</div>');
+  WIDGETS.filter(w=>w.kind==='chart' && !p.hidden.includes(w.id)).forEach(w=>drawChart(w, p.types[w.id]||w.def));
+}
+function listHtml(id,d){
+  if(id==='expiring'){ if(!d.expiring.length) return '<li class="text-muted">ไม่มีสินค้าใกล้หมดอายุ 🎉</li>';
+    return d.expiring.map(e=>{ const late=e.daysLeft<0, soon=e.daysLeft<=7;
+      return `<li><span class="tbadge" style="background:${late?'#ffb3c7':soon?'#ffe1b8':'#d7e4ff'}">${late?'เลยกำหนด '+(-e.daysLeft)+' วัน':'อีก '+e.daysLeft+' วัน'}</span>
+      <div class="flex-fill"><b>${esc(e.code)}</b> ${esc(e.name)}<div class="small text-muted">หมดอายุ ${fmtDate(e.expiry)} · ล็อตรับเข้า ${fmtNum(e.qty)}</div></div></li>`; }).join(''); }
+  const arr=id==='topProd'?d.topProducts:d.topPartners;
+  if(!arr.length) return '<li class="text-muted">ไม่มีข้อมูล</li>';
+  return arr.map((x,i)=>`<li><span class="tbadge tb-svk">${i+1}</span><div class="flex-fill text-truncate">${esc(x.label)}</div><b>${fmtNum(x.qty)}</b></li>`).join('');
+}
+function drawChart(w, type){
+  const d=state.dash, el=document.getElementById('cv_'+w.id); if(!el) return;
+  let labels, datasets, horizontal=false;
+  const single=(arr)=>({labels:arr.map(x=>x.label), datasets:[{label:'จำนวน', data:arr.map(x=>x.qty), backgroundColor:PALETTE, borderColor:type==='line'?'#7f9cf5':'#fff', borderWidth:type==='line'?2:1, fill:false, tension:.3}]});
+  if(w.id==='ch_trend'){
+    labels=d.labels.map(x=>x.substr(8)+'/'+x.substr(5,2));
+    datasets=TYPES.map(t=>({label:t, data:d.series[t], borderColor:TYPE_COLOR[t], backgroundColor:TYPE_COLOR[t]+(type==='bar'?'':'55'), tension:.35, fill:type==='line', borderWidth:2, pointRadius:d.days>31?0:3}));
+  } else if(w.id==='ch_share'){
+    labels=TYPES; datasets=[{label:'จำนวน', data:TYPES.map(t=>d.totals[t].qty), backgroundColor:TYPES.map(t=>TYPE_COLOR[t]), borderColor:'#fff', borderWidth:2}];
+  } else {
+    const s=single(w.id==='ch_prod'?d.topProducts:w.id==='ch_part'?d.topPartners:d.categories); labels=s.labels; datasets=s.datasets;
+    horizontal = type==='bar' && w.id!=='ch_cat';
+  }
+  const circ=['pie','doughnut'].includes(type);
+  state.charts[w.id]=new Chart(el,{type, data:{labels,datasets},
+    options:{responsive:true, maintainAspectRatio:false, indexAxis:horizontal?'y':'x',
+      plugins:{legend:{display:circ||w.id==='ch_trend'||w.id==='ch_share', position:'bottom', labels:{font:{family:'Sarabun'}}}},
+      scales:circ?{}:{x:{ticks:{font:{family:'Sarabun'}}}, y:{beginAtZero:true, ticks:{font:{family:'Sarabun'}}}}}});
+}
+$('#dashGrid').on('change','.chart-type',function(){
+  const id=$(this).data('id'), p=getPrefs(); p.types[id]=this.value; savePrefs(p);
+  state.charts[id]&&state.charts[id].destroy(); drawChart(WIDGETS.find(w=>w.id===id), this.value);
+});
+/* เลือกการ์ด/กราฟที่จะแสดง */
+$('#btnDashCustom').on('click', async ()=>{
+  const p=getPrefs();
+  const html='<div class="text-start">'+WIDGETS.map(w=>`<div class="form-check mb-2"><input class="form-check-input wchk" type="checkbox" id="wc_${w.id}" value="${w.id}" ${p.hidden.includes(w.id)?'':'checked'}><label class="form-check-label" for="wc_${w.id}">${w.label}</label></div>`).join('')+'</div>';
+  const r=await Swal.fire({title:'เลือกการ์ด/กราฟที่แสดง', html, showCancelButton:true, confirmButtonText:'บันทึก', cancelButtonText:'ยกเลิก',
+    preConfirm:()=>$('.wchk').not(':checked').map((i,e)=>e.value).get()});
+  if(!r.isConfirmed) return;
+  p.hidden=r.value; savePrefs(p); renderDash(); Toast.fire({icon:'success',title:'บันทึกการตั้งค่า Dashboard แล้ว'});
+});
+
+/* ====================== ตั้งค่าแจ้งเตือน ====================== */
+async function loadSettings(){
+  const r=await api('getNotifySettings'); if(!r.success) return alertErr(r.message);
+  const c=r.cfg;
+  $('#stAuto').prop('checked',c.auto);
+  $('#stLineOn').prop('checked',c.line.enabled); $('#stLineToken').val(c.line.token); $('#stLineTo').val(c.line.to);
+  $('#stTgOn').prop('checked',c.telegram.enabled); $('#stTgToken').val(c.telegram.token); $('#stTgChat').val(c.telegram.chatId);
+  $('#stMailOn').prop('checked',c.email.enabled); $('#stMailTo').val(c.email.to);
+}
+function collectSettings(){
+  return {auto:$('#stAuto').is(':checked'),
+    line:{enabled:$('#stLineOn').is(':checked'), token:$('#stLineToken').val().trim(), to:$('#stLineTo').val().trim()},
+    telegram:{enabled:$('#stTgOn').is(':checked'), token:$('#stTgToken').val().trim(), chatId:$('#stTgChat').val().trim()},
+    email:{enabled:$('#stMailOn').is(':checked'), to:$('#stMailTo').val().trim()}};
+}
+async function saveSettings(silent){
+  const r=await api('saveNotifySettings',{cfg:collectSettings()});
+  if(!r.success){ alertErr(r.message); return false; }
+  if(!silent) Swal.fire({icon:'success',title:'บันทึกแล้ว',text:r.message,timer:1800,showConfirmButton:false});
+  return true;
+}
+$('#btnSaveSettings').on('click', async function(){ const $b=$(this); setBusy($b,true); await saveSettings(false); setBusy($b,false); loadSettings(); });
+$('.btn-test').on('click', async function(){
+  const $b=$(this), ch=$b.data('ch'); setBusy($b,true);
+  if(await saveSettings(true)){        // บันทึกก่อนทดสอบเพื่อใช้ค่าล่าสุด
+    const r=await api('testNotify',{channel:ch});
+    Swal.fire({icon:r.success?'success':'error', title:r.success?'ส่งทดสอบสำเร็จ':'ส่งไม่สำเร็จ', text:r.message});
+  }
+  setBusy($b,false); loadSettings();
+});
+
+/* ====================== จัดการระบบ (admin) ====================== */
+$('#adminTabs').on('click','a',function(e){ e.preventDefault(); $('#adminTabs a').removeClass('active'); $(this).addClass('active'); state.adminTab=$(this).data('tab'); loadAdminTab(state.adminTab); });
+const A = ()=>$('#adminBody');
+async function loadAdminTab(tab){
+  A().html('<div class="skel"></div>');
+  if(tab==='users') return adminUsers();
+  if(tab==='products') return adminMaster('Products');
+  if(tab==='customers') return adminMaster('Partners','ลูกค้า');
+  if(tab==='vendors') return adminMaster('Partners','ผู้ค้า');
+  if(tab==='import') return adminImport();
+  if(tab==='logs') return adminLogs();
+}
+/* --- ผู้ใช้ --- */
+async function adminUsers(){
+  const r=await api('listUsers'); if(!r.success){ A().empty(); return alertErr(r.message); }
+  state.users=r.users;
+  A().html(`<div class="d-flex mb-2"><h6 class="mb-0 align-self-center">ผู้ใช้งาน (${r.users.length})</h6><button class="btn btn-grad btn-sm ms-auto" id="uAdd"><i class="bi bi-plus-lg me-1"></i>เพิ่มผู้ใช้</button></div>
+    <div class="tbl-wrap"><table class="table table-glass"><thead><tr><th>Username</th><th>ชื่อ</th><th>Role</th><th>สถานะ</th><th>เข้าสู่ระบบล่าสุด</th><th></th></tr></thead><tbody>`+
+    r.users.map((u,i)=>`<tr><td>${esc(u.username)}</td><td>${esc(u.name)}</td><td>${esc(ROLE_TH[u.role]||u.role)}</td>
+      <td>${u.active==='Y'?'<span class="tbadge tb-in">ใช้งาน</span>':'<span class="tbadge tb-out">ปิด</span>'}${u.mustChange==='Y'?' <span class="tbadge" style="background:#ffe9b8">รอเปลี่ยนรหัส</span>':''}</td>
+      <td>${fmtTs(u.lastLogin)}</td><td><button class="btn btn-soft btn-sm u-edit" data-i="${i}"><i class="bi bi-pencil"></i></button></td></tr>`).join('')+'</tbody></table></div>');
+}
+const userFields=(edit)=>[{key:'username',label:'Username',readonly:edit},{key:'name',label:'ชื่อที่แสดง'},
+  {key:'role',label:'Role',type:'select',options:Object.keys(ROLE_TH).map(k=>({value:k,label:ROLE_TH[k]+' ('+k+')'}))},
+  {key:'active',label:'สถานะ',type:'select',options:[{value:'Y',label:'ใช้งาน'},{value:'N',label:'ปิดใช้งาน'}]},
+  {key:'password',label:edit?'รหัสผ่านใหม่ (เว้นว่าง = ไม่เปลี่ยน)':'รหัสผ่านเริ่มต้น (≥8 ตัว มีตัวอักษร+ตัวเลข)'}];
+A().on('click','#uAdd',async ()=>{ const v=await formDialog('เพิ่มผู้ใช้',userFields(false),{role:'staff',active:'Y'}); if(v) saveUserCall(v); });
+A().on('click','.u-edit',async function(){ const u=state.users[$(this).data('i')]; const v=await formDialog('แก้ไขผู้ใช้',userFields(true),u); if(v) saveUserCall(v); });
+async function saveUserCall(v){ const r=await api('saveUser',v); if(!r.success) return alertErr(r.message); Toast.fire({icon:'success',title:r.message}); adminUsers(); }
+
+/* --- สินค้า / ลูกค้า / ผู้ค้า --- */
+async function adminMaster(sheet, ptype){
+  const r=await api('listMaster',{sheet}); if(!r.success) return alertErr(r.message);
+  let rows=r.rows; if(ptype) rows=rows.filter(x=>x[2]===ptype);
+  state.master={sheet, ptype, rows};
+  const title=sheet==='Products'?'สินค้า':ptype;
+  A().html(`<div class="d-flex gap-2 mb-2 flex-wrap"><h6 class="mb-0 align-self-center">${title} (<span id="mCount">${rows.length}</span>)</h6>
+    <input id="mSearch" class="form-control form-control-sm ms-auto" style="max-width:220px;min-height:38px" placeholder="ค้นหา...">
+    <button class="btn btn-grad btn-sm" id="mAdd"><i class="bi bi-plus-lg me-1"></i>เพิ่ม</button></div>
+    <div class="tbl-wrap"><table class="table table-glass"><thead><tr>${sheet==='Products'?'<th>รหัส</th><th>ชื่อสินค้า</th><th>ประเภท</th><th>หน่วย</th>':'<th>รหัส</th><th>ชื่อ</th><th>ประเภท</th>'}<th></th></tr></thead><tbody id="mBody"></tbody></table></div>`);
+  drawMaster('');
+}
+function drawMaster(q){
+  const m=state.master; q=q.toLowerCase();
+  const list=m.rows.map((r,i)=>({r,i})).filter(x=>!q||x.r.join(' ').toLowerCase().includes(q));
+  $('#mCount').text(list.length);
+  $('#mBody').html(list.map(x=>`<tr>${x.r.map(c=>`<td>${esc(c)}</td>`).join('')}<td class="text-nowrap"><button class="btn btn-soft btn-sm m-edit" data-i="${x.i}"><i class="bi bi-pencil"></i></button> <button class="btn btn-soft btn-sm text-danger m-del" data-i="${x.i}"><i class="bi bi-trash"></i></button></td></tr>`).join('')||'<tr><td colspan="6" class="text-center text-muted py-3">ไม่พบข้อมูล</td></tr>');
+}
+A().on('input','#mSearch',function(){ drawMaster(this.value); });
+const masterFields=(m,edit)=> m.sheet==='Products'
+  ? [{key:'0',label:'รหัสสินค้า (บาร์โค้ด)',readonly:edit},{key:'1',label:'ชื่อสินค้า'},{key:'2',label:'ประเภท'},{key:'3',label:'หน่วย'}]
+  : [{key:'0',label:'รหัส',readonly:edit},{key:'1',label:'ชื่อ'},{key:'2',label:'ประเภท',type:'select',options:['ผู้ค้า','ลูกค้า'],readonly:!!m.ptype}];
+async function saveMasterCall(mode, v){
+  const m=state.master, vals=Object.keys(v).sort().map(k=>v[k]);
+  const r=await api('saveMaster',{sheet:m.sheet, mode, values:vals}); if(!r.success) return alertErr(r.message);
+  Toast.fire({icon:'success',title:r.message}); adminMaster(m.sheet,m.ptype);
+}
+A().on('click','#mAdd',async ()=>{ const m=state.master; const v=await formDialog('เพิ่มข้อมูล',masterFields(m,false),{2:m.ptype||''}); if(v) saveMasterCall('add',v); });
+A().on('click','.m-edit',async function(){ const m=state.master, row=m.rows[$(this).data('i')];
+  const v=await formDialog('แก้ไขข้อมูล',masterFields(m,true),Object.assign({},row)); if(v) saveMasterCall('edit',v); });
+A().on('click','.m-del',async function(){ const m=state.master, row=m.rows[$(this).data('i')];
+  const c=await Swal.fire({icon:'warning',title:'ลบรายการนี้?',html:`${esc(row[0])} ${esc(row[1])}<br><small class="text-muted">ประวัติรายการเดิมจะยังอยู่</small>`,showCancelButton:true,confirmButtonText:'ลบ',cancelButtonText:'ยกเลิก'});
+  if(!c.isConfirmed) return;
+  const r=await api('deleteMaster',{sheet:m.sheet, code:row[0]}); if(!r.success) return alertErr(r.message);
+  Toast.fire({icon:'success',title:r.message}); adminMaster(m.sheet,m.ptype);
+});
+
+/* --- นำเข้า CSV --- */
+function adminImport(){
+  A().html(`<h6><i class="bi bi-upload me-2"></i>นำเข้าข้อมูล (CSV / วางจาก Excel)</h6>
+    <div class="row g-2 mb-2"><div class="col-12 col-md-4"><label class="form-label" for="imSheet">นำเข้าที่</label>
+      <select id="imSheet" class="form-select"><option value="Products">สินค้า (รหัส, ชื่อ, ประเภท, หน่วย)</option><option value="Partners">ผู้ค้า/ลูกค้า (รหัส, ชื่อ, ประเภท)</option></select></div>
+      <div class="col-12 col-md-8"><label class="form-label" for="imFile">เลือกไฟล์ .csv</label><input id="imFile" type="file" accept=".csv,.txt,text/csv" class="form-control"></div></div>
+    <label class="form-label" for="imText">หรือวางข้อมูล (คั่นด้วย , หรือ Tab)</label>
+    <textarea id="imText" class="form-control" rows="7" placeholder="P010,น้ำดื่ม 1.5L,เครื่องดื่ม,แพ็ค"></textarea>
+    <div class="small text-muted my-2">แถวแรกเป็นหัวตารางได้ (ระบบข้ามให้) · รหัสซ้ำจะอัปเดตข้อมูลเดิม · ประเภทคู่ค้าต้องเป็น "ผู้ค้า" หรือ "ลูกค้า"</div>
+    <button class="btn btn-grad" id="imGo"><i class="bi bi-cloud-upload me-1"></i>นำเข้าข้อมูล</button><div id="imResult" class="mt-3"></div>`);
+}
+function parseCSV(text){
+  text=text.replace(/^\uFEFF/,''); const first=text.split(/\r?\n/)[0]||'';
+  const delim=first.includes('\t')?'\t':first.includes(',')?',':first.includes(';')?';':',';
+  const rows=[]; let row=[], cur='', q=false;
+  const push=()=>{ row.push(cur); cur=''; if(row.some(x=>x.trim()!=='')) rows.push(row.map(x=>x.trim())); row=[]; };
+  for(let i=0;i<text.length;i++){ const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else if(c==='"') q=true;
+    else if(c===delim){ row.push(cur); cur=''; }
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n') i++; push(); }
+    else cur+=c; }
+  if(cur!==''||row.length) push();
+  return rows;
+}
+A().on('change','#imFile',function(){ const f=this.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>$('#imText').val(rd.result); rd.readAsText(f,'UTF-8'); });
+A().on('click','#imGo',async function(){
+  let rows=parseCSV($('#imText').val()); if(!rows.length) return alertWarn('ยังไม่มีข้อมูลให้นำเข้า');
+  if(/^(รหัส|code)/i.test(rows[0][0])) rows=rows.slice(1);
+  const c=await Swal.fire({icon:'question',title:'ยืนยันการนำเข้า',text:`พบ ${rows.length} แถว`,showCancelButton:true,confirmButtonText:'นำเข้า',cancelButtonText:'ยกเลิก'});
+  if(!c.isConfirmed) return;
+  const $b=$(this); setBusy($b,true);
+  const r=await api('importData',{sheet:$('#imSheet').val(), rows});
+  setBusy($b,false);
+  if(!r.success) return alertErr(r.message);
+  $('#imResult').html(`<div class="alert alert-light mb-0"><b>${esc(r.message)}</b>${r.errors.length?'<ul class="small mb-0 mt-2">'+r.errors.map(e=>`<li>${esc(e)}</li>`).join('')+'</ul>':''}</div>`);
+  Swal.fire({icon:r.errorCount?'warning':'success',title:'นำเข้าเสร็จสิ้น',text:r.message});
+});
+
+/* --- Activity Logs --- */
+async function adminLogs(q=''){
+  const r=await api('listLogs',{q}); if(!r.success) return alertErr(r.message);
+  A().html(`<div class="d-flex gap-2 mb-2"><h6 class="mb-0 align-self-center">Activity Logs (ล่าสุด)</h6><form id="logForm" class="ms-auto d-flex gap-2"><input id="logQ" class="form-control form-control-sm" style="min-height:38px" placeholder="ค้นหา..." value="${esc(q)}"><button class="btn btn-soft btn-sm"><i class="bi bi-search"></i></button></form></div>
+    <div class="tbl-wrap"><table class="table table-glass"><thead><tr><th>เวลา</th><th>ผู้ใช้</th><th>Role</th><th>การกระทำ</th><th>รายละเอียด</th></tr></thead><tbody>`+
+    (r.logs.map(l=>`<tr><td class="text-nowrap">${fmtTs(l[0])}</td><td>${esc(l[1])}</td><td>${esc(l[2])}</td><td><span class="tbadge tb-svk">${esc(l[3])}</span></td><td>${esc(l[4])}</td></tr>`).join('')||'<tr><td colspan="5" class="text-center text-muted py-3">ไม่มีข้อมูล</td></tr>')+'</tbody></table></div>');
+}
+A().on('submit','#logForm',function(e){ e.preventDefault(); adminLogs($('#logQ').val()); });
+
+/* ====================== เริ่มต้นระบบ ====================== */
+$(async function(){
+  if(LOGO_URL){ $('#logoImg').attr('src',LOGO_URL).removeClass('d-none'); $('#logoPh').addClass('d-none'); }
+  if(API_URL.indexOf('PASTE_YOUR')>=0){
+    Swal.fire({icon:'info', title:'ยังไม่ได้ตั้งค่า API_URL', html:'เปิดไฟล์ <b>index.html</b> แล้วแก้ค่า <code>API_URL</code> เป็น URL ของ Web App (Apps Script) ที่ Deploy แล้ว', confirmButtonText:'รับทราบ'});
+  }
+  showOnly('login');
+  /* กู้ session เดิม (ถ้ามี) */
+  const t=localStorage.getItem('stk_token');
+  if(t && API_URL.indexOf('PASTE_YOUR')<0){
+    state.token=t;
+    const r=await api('me');
+    if(r.success){ state.user=r.user; if(r.user.mustChange) await forceChangePassword(); await startApp(); }
+    else { state.token=null; localStorage.removeItem('stk_token'); }
+  }
+});
+</script>
+</body>
+</html>
