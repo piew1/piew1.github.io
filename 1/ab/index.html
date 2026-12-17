@@ -82,7 +82,7 @@ async function startCamera() {
   starting = true;
   try {
     await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 250 }, onScan);
-    say('หันกล้องไปที่ QR Code');
+    say('สต็อก สินค้าสำเร็จรูป(AB)');
   } catch (err) {
     say('เปิดกล้องไม่ได้ ให้อนุญาตการใช้กล้อง หรือเลือกรูป QR แทน (' + err + ')');
   } finally {
