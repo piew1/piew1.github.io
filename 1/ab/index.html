@@ -45,11 +45,20 @@
     <label>ผู้ค้า-ลูกค้า
       <select name="vc" required><option value="">เลือก...</option><option value="Vendor">ผู้ค้า</option><option value="Customer">ลูกค้า</option></select></label>
     <label>รหัส ผู้ค้า-ลูกค้า<input name="vcode"></label>
-    <label>PIN (ถ้าตั้งไว้)<input type="password" name="pin" autocomplete="off"></label>
+    
+<label id="pinField">
+  PIN (ถ้าตั้งไว้)
+  <input type="password" name="pin" autocomplete="off">
+</label>
+    
     <button id="saveBtn">บันทึกข้อมูล</button>
     <button type="button" id="cancelBtn">สแกนใหม่</button>
   </form>
-
+<style>
+  #pinField {
+    display: none;
+  }
+</style>
   <section id="page3" hidden>
     <table id="tb"></table>
     <button type="button" id="nextBtn">สแกนรายการต่อไป</button>
