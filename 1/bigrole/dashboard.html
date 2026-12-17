@@ -575,7 +575,16 @@ function renderSearch(d) {
     return;
   }
   let pageSum = 0;
-  const html = d.rows.map(r => {
+/* === const html = d.rows.map(r => { === */
+   const sortedRows = [...d.rows].sort((a, b) =>
+  String(a.clothCode || '').localeCompare(
+    String(b.clothCode || ''),
+    'th',
+    { numeric: true, sensitivity: 'base' }
+  )
+);
+
+const html = sortedRows.map(r => {
     pageSum += r.qty;
     const c = COLORS[r.type] || '#e2e0f5';
     return '<tr>' +
