@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>สินค้าสำเร็จรูป(AB)</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.2/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap">
+  <style>
+    body { font-family: Sarabun, sans-serif; }
+  </style>
+</head>
+<body>
+  <div class="container py-2">
+    <div class="col-md-8 mx-auto">
+      <div class="text-center mb-2">
+        <img src="https://lh3.googleusercontent.com/d/1yCn4QI15LHfmvW6dvcR6k026GqplhbQ" width="100" alt="" onerror="this.style.display='none'">
+      </div>
+
+      <!-- หน้า 1: สแกน -->
+      <div id="page1">
+        <div id="reader" class="mb-2"></div>
+        <div id="cameraError" class="alert alert-warning d-none"></div>
+        <label for="file" class="form-label">หรือเลือกรูป QR Code</label>
+        <input type="file" class="form-control mb-2" id="file" accept="image/*">
+        <a id="openExternal" target="_blank" rel="noopener">ถ้ากล้องไม่ทำงาน คลิกที่นี่</a>
+      </div>
+
+      <!-- หน้า 2: ตรวจสอบและบันทึก -->
+      <div id="page2" class="d-none">
+        <form id="myForm">
+          <div class="row">
+            <div class="col-md-6 mb-2">
+              <label for="code">รหัส</label>
+              <input type="text" class="form-control" name="code" id="code" readonly>
+            </div>
+            <div class="col-md-6 mb-2">
+              <label for="io">รับเข้า-ส่งออก</label>
+              <select class="form-select" name="io" id="io" required>
+                <option value="" selected disabled>เลือก...</option>
+                <option value="Input">รับเข้า</option>
+                <option value="Output">ส่งออก</option>
+                <option value="Tochon">ย้ายไปชลบุรี</option>
+                <option value="Toshuk">ย้ายมาสุขุมวิท</option>
+              </select>
+            </div>
+            <div class="col-md-6 mb-2">
+              <label for="num">จำนวน</label>
+              <input type="number" class="form-control" name="num" id="num" min="0.01" step="any" inputmode="decimal" required>
+            </div>
+            <div class="col-md-6 mb-2">
+              <label for="note">เอกสารอ้างอิง</label>
+              <input type="text" class="form-control" name="note" id="note">
+            </div>
+            <div class="col-md-6 mb-2">
+              <label for="vcode">หมายเหตุ</label>
+              <input type="text" class="form-control" name="vcode" id="vcode">
+            </div>
+          </div>
+          <button type="submit" id="btnSave" class="btn btn-warning w-100 mb-2"><i class="fas fa-save"></i> บันทึกข้อมูล</button>
+          <button type="button" id="btnCancel" class="btn btn-outline-secondary w-100">ยกเลิก / สแกนใหม่</button>
+        </form>
+      </div>
+
+      <!-- หน้า 3: ผลการบันทึก -->
+      <div id="page3" class="d-none">
+        <h5 class="bg-warning p-2 text-center">รายละเอียดข้อมูล</h5>
+        <table class="table table-striped text-center"><tbody id="result"></tbody></table>
+        <button type="button" id="btnNew" class="btn btn-primary w-100"><i class="fa-solid fa-rotate-right"></i> กรอกข้อมูลใหม่</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+  <script>
+    // >>> ใส่ URL ของ Web App (ลงท้ายด้วย /exec) ตรงนี้ <<<
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxA515_D52hM94ugpK8-YusH3m9y4b4PdRkcndRVAK1_sIFFJn4vk2IsNLSM3Ovyygs/exec';
+
+    const $ = id => document.getElementById(id);
+    const scanner = new Html5Qrcode('reader');
+    const config = { fps: 10, qrbox: (w, h) => { const s = Math.floor(Math.min(w, h) * 0.7); return { width: s, height: s }; } };
+    let handled = false;   // กันการอ่าน QR ซ้ำหลายครั้ง
+    let requestId = '';
+
+    // เปิดในเบราว์เซอร์ภายนอก (ใช้กับ LINE)
+    $('openExternal').href = location.origin + location.pathname + '?openExternalBrowser=1';
+
+    function showPage(n) {
+      [1, 2, 3].forEach(i => $('page' + i).classList.toggle('d-none', i !== n));
+    }
+
+    async function startCamera() {
+      handled = false;
+      $('cameraError').classList.add('d-none');
+      if (scanner.isScanning) return;
+      try {
+        await scanner.start({ facingMode: 'environment' }, config, onScan);
+      } catch (err) {
+        console.error(err);
+        $('cameraError').textContent = 'เปิดกล้องไม่ได้ กรุณาอนุญาตการใช้กล้อง เปิดด้วย Chrome หรือ Safari หรือเลือกรูป QR Code แทน';
+        $('cameraError').classList.remove('d-none');
+      }
+    }
+
+    async function stopCamera() {
+      if (scanner.isScanning) await scanner.stop();
+      scanner.clear();
+    }
+
+    async function onScan(message) {
+      if (handled) return;
+      handled = true;
+      await stopCamera();
+      fillForm(message);
+    }
+
+    $('file').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      handled = true;
+      try {
+        await stopCamera();
+        fillForm(await scanner.scanFile(file, false));
+      } catch (err) {
+        console.error(err);
+        await Swal.fire({ icon: 'error', title: 'อ่าน QR Code จากรูปไม่ได้', text: 'ลองใช้รูปที่ชัดและเห็น QR เต็มทั้งภาพ' });
+        startCamera();
+      }
+      e.target.value = '';
+    });
+
+    // รูปแบบ QR: รหัส,รับเข้า-ส่งออก,จำนวน,เอกสารอ้างอิง,ขนาดผ้า
+    async function fillForm(message) {
+      const parts = message.split(',').map(s => s.trim());
+      $('myForm').reset();
+      ['code', 'io', 'num', 'note', 'vcode'].forEach((id, i) => $(id).value = parts[i] || '');
+      requestId = Date.now() + '-' + Math.random().toString(36).slice(2);
+      await Swal.fire({ icon: 'warning', titleText: 'รหัส: ' + message, confirmButtonText: 'ตกลง', confirmButtonColor: '#0d6efd' });
+      showPage(2);
+    }
+
+    function setSaving(saving) {
+      $('btnSave').disabled = $('btnCancel').disabled = saving;
+      $('btnSave').innerHTML = saving
+        ? '<span class="spinner-border spinner-border-sm"></span> รอสักครู่..'
+        : '<i class="fas fa-save"></i> บันทึกข้อมูล';
+    }
+
+    $('myForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target));
+      data.requestId = requestId;
+      setSaving(true);
+      try {
+        // ใช้ text/plain เพื่อไม่ให้เบราว์เซอร์ส่ง preflight ซึ่ง Apps Script ไม่รองรับ
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(data)
+        });
+        const out = await res.json();
+        if (!out.ok) throw new Error(out.error);
+        showResult(out.data);
+      } catch (err) {
+        console.error(err);
+        Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: err.message + ' — ตรวจสอบอินเทอร์เน็ตแล้วกดบันทึกอีกครั้ง' });
+      } finally {
+        setSaving(false);
+      }
+    });
+
+    function showResult(row) {
+      $('result').replaceChildren();
+      ['รหัส', 'รับเข้า-ส่งออก', 'จำนวน', 'เอกสารอ้างอิง', 'หมายเหตุ'].forEach((label, i) => {
+        const tr = $('result').insertRow();
+        const th = document.createElement('th');
+        th.textContent = label;
+        tr.appendChild(th);
+        tr.insertCell().textContent = row[i + 1];
+      });
+      showPage(3);
+      Swal.fire({ position: 'top', icon: 'success', title: 'บันทึกข้อมูลเรียบร้อย', showConfirmButton: false, timer: 1500 });
+    }
+
+    function scanAgain() {
+      showPage(1);
+      startCamera();
+    }
+    $('btnCancel').addEventListener('click', scanAgain);
+    $('btnNew').addEventListener('click', scanAgain);
+
+    startCamera();
+  </script>
+</body>
+</html>
