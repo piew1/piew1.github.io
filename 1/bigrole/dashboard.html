@@ -155,6 +155,14 @@ label.lb{ font-weight:600; font-size:.9rem; color:var(--muted); margin-bottom:4p
 .page{ display:none; } .page.show{ display:block; animation:rise .4s ease both; }
 .footer-note{ text-align:center; color:var(--muted); font-size:.82rem; padding:18px 0 28px; }
 
+/* ---------- Live Search ---------- */
+.live-badge{ display:inline-flex; align-items:center; gap:6px; font-size:.78rem; font-weight:600; padding:3px 12px; border-radius:99px; background:rgba(111,214,207,.35); color:#1f6d68; vertical-align:middle; }
+.live-badge i{ width:8px; height:8px; border-radius:50%; background:#2bbfb4; display:inline-block; animation:pulse 1.6s ease-out infinite; }
+.live-badge.typing i{ background:#e7a93a; }
+.live-badge.busy i{ background:#8a76ee; animation-duration:.6s; }
+@keyframes pulse{ 0%{ box-shadow:0 0 0 0 rgba(43,191,180,.55); } 100%{ box-shadow:0 0 0 9px rgba(43,191,180,0); } }
+mark{ background:rgba(255,226,130,.85); color:inherit; padding:0 2px; border-radius:4px; }
+
 @media (prefers-reduced-motion:reduce){ *{ animation:none !important; transition:none !important; } }
 </style>
 </head>
@@ -183,7 +191,8 @@ label.lb{ font-weight:600; font-size:.9rem; color:var(--muted); margin-bottom:4p
   <!-- ===================== หน้า ค้นหา ===================== -->
   <section id="page-search" class="page show">
     <div class="glass-card p-3 p-md-4 mb-3 z-form">
-      <h5 class="fw-bold mb-3"><i class="bi bi-funnel"></i> ค้นหารายการสแกน</h5>
+      <h5 class="fw-bold mb-3 d-flex align-items-center flex-wrap gap-2"><span><i class="bi bi-funnel"></i> ค้นหารายการสแกน</span>
+        <span class="live-badge" id="liveInd" title="พิมพ์หรือเลือกเงื่อนไข ระบบจะค้นหาให้อัตโนมัติ"><i></i> Live Search</span></h5>
       <form id="searchForm" novalidate>
         <div class="row g-3">
           <div class="col-6 col-md-3">
@@ -214,7 +223,8 @@ label.lb{ font-weight:600; font-size:.9rem; color:var(--muted); margin-bottom:4p
           <div class="col-12 col-sm-6 col-lg-4"><label class="lb" for="fClothCode">รหัสผ้า</label>
             <div class="ac-wrap"><input class="form-control ac-input" id="fClothCode" data-ac="clothCode" placeholder="พิมพ์เพื่อค้นหา..." enterkeyhint="search"><ul class="ac-list"></ul></div></div>
           <div class="col-12 col-lg-4 d-flex gap-2 align-items-end">
-            <button type="submit" class="btn btn-main flex-grow-1" id="btnSearch"><i class="bi bi-search"></i> ค้นหา</button>
+            <button type="submit" class="d-none" tabindex="-1" aria-hidden="true">ค้นหา</button><!-- ให้กด Enter ค้นหาทันทีได้ -->
+            <button type="button" class="btn btn-main flex-grow-1 btn-export"><i class="bi bi-download"></i> ส่งออก</button>
             <button type="button" class="btn btn-soft" id="btnReset"><i class="bi bi-eraser"></i> ล้างค่า</button>
           </div>
         </div>
@@ -244,7 +254,10 @@ label.lb{ font-weight:600; font-size:.9rem; color:var(--muted); margin-bottom:4p
     <!-- ตารางผลลัพธ์ -->
     <div class="glass-card p-3 p-md-4 z-res" id="resultCard">
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <h5 class="fw-bold m-0"><i class="bi bi-table"></i> ผลลัพธ์</h5>
+        <div class="d-flex align-items-center gap-2">
+          <h5 class="fw-bold m-0"><i class="bi bi-table"></i> ผลลัพธ์</h5>
+          <button type="button" class="btn btn-soft btn-sm-t btn-export"><i class="bi bi-download"></i> <span class="d-none d-sm-inline">Export</span></button>
+        </div>
         <div class="d-flex align-items-center gap-2">
           <label class="lb m-0" for="pageSize">แสดง</label>
           <select id="pageSize" class="form-select" style="width:auto">
@@ -340,7 +353,7 @@ label.lb{ font-weight:600; font-size:.9rem; color:var(--muted); margin-bottom:4p
    เช่น 'https://script.google.com/macros/s/AKfy.../exec'
    ถ้าเว้นว่างไว้ จะเป็นโหมดตัวอย่าง (ข้อมูลจำลอง)
    ===================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbzmCkZroUg6S4iU5Ix3YMCpHYee4ZT1lKygKdwfN5jiY5kc3Xi4EumSC4YWwC1XZi_o/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycby1DCtrwQ16vwfAPyR2dDjtrbt1kvIkmnLHcpdAYz7tuHyjtNctzIwllFteuKg0Y9ul/exec';
 
 const DEMO   = !API_URL;
 const TYPES  = ['Input','Output','Tochon','Toshuk'];
@@ -369,7 +382,7 @@ const memo = new Map();
 async function api(action, params = {}, opt = {}) {
   if (DEMO) { busy(1); await sleep(300); busy(-1); return demoApi(action, params); }
   const key = action + '|' + JSON.stringify(params);
-  if (!opt.fresh && memo.has(key)) {
+  if (!opt.fresh && !opt.skipMemo && memo.has(key)) {
     const m = memo.get(key);
     if (Date.now() - m.t < 60000) return m.d;
   }
@@ -386,8 +399,10 @@ async function api(action, params = {}, opt = {}) {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const j = await res.json();
     if (!j.ok) throw new Error(j.error || 'เซิร์ฟเวอร์ตอบกลับผิดพลาด');
-    memo.set(key, { t: Date.now(), d: j.data });
-    if (memo.size > 60) memo.delete(memo.keys().next().value);
+    if (!opt.skipMemo) {                 // ข้อมูล export ก้อนใหญ่ ไม่เก็บใน memo
+      memo.set(key, { t: Date.now(), d: j.data });
+      if (memo.size > 60) memo.delete(memo.keys().next().value);
+    }
     return j.data;
   } catch (e) {
     throw new Error(e.name === 'AbortError' ? 'หมดเวลาการเชื่อมต่อ กรุณาลองใหม่' : e.message);
@@ -464,6 +479,7 @@ function showAC($i) {
     const $ul = $(this).parent();
     $ul.siblings('.ac-input').val($(this).attr('data-v'));
     $ul.hide();
+    scheduleLive(100);   // เลือกจากรายการแล้วค้นหาทันที
   });
   // คีย์บอร์ด ↑ ↓ Enter Esc
   $(document).on('keydown', '.ac-input', function (e) {
@@ -475,7 +491,7 @@ function showAC($i) {
       const n = e.key === 'ArrowDown' ? Math.min($items.length - 1, cur + 1) : Math.max(0, cur - 1);
       $items.removeClass('act').eq(n).addClass('act')[0].scrollIntoView({ block:'nearest' });
     } else if (e.key === 'Enter' && cur >= 0) {
-      e.preventDefault(); $(this).val($items.eq(cur).attr('data-v')); $ul.hide();
+      e.preventDefault(); $(this).val($items.eq(cur).attr('data-v')); $ul.hide(); scheduleLive(100);
     } else if (e.key === 'Escape') $ul.hide();
   });
 })();
@@ -493,16 +509,31 @@ function readForm() {
   };
 }
 
-$('#searchForm').on('submit', function (e) {
-  e.preventDefault();
+/* ---------- Live Search: พิมพ์/เลือกแล้วค้นหาอัตโนมัติ (debounce) ---------- */
+let liveTimer = null, lastTotal = 0;
+function runLive() {
   const p = readForm();
   if (p.dateFrom && p.dateTo && p.dateFrom > p.dateTo) {
-    return Swal.fire({ icon:'warning', title:'ช่วงวันที่ไม่ถูกต้อง', text:'วันที่เริ่มต้องไม่มากกว่าวันที่สิ้นสุด', confirmButtonText:'ตกลง', confirmButtonColor:'#8a76ee' });
+    $('#liveInd').removeClass('typing');
+    Toast.fire({ icon:'warning', title:'วันที่เริ่มต้องไม่มากกว่าวันที่สิ้นสุด' });
+    return;
   }
-  $('.ac-list').hide();
-  document.activeElement && document.activeElement.blur();
   lastParams = p;
   doSearch(1);
+}
+function scheduleLive(delay) {
+  clearTimeout(liveTimer);
+  $('#liveInd').addClass('typing');       // จุดสีเหลือง = รอผู้ใช้พิมพ์จบ
+  liveTimer = setTimeout(runLive, delay);
+}
+$('#searchForm').on('input', '.ac-input', () => scheduleLive(350));                                   // ช่องข้อความ
+$('#searchForm').on('change', 'input[type=date], #typePills input', () => scheduleLive(150));         // วันที่ / ประเภท
+$('#searchForm').on('submit', function (e) {                                                          // กด Enter = ค้นหาทันที
+  e.preventDefault();
+  $('.ac-list').hide();
+  document.activeElement && document.activeElement.blur();
+  clearTimeout(liveTimer);
+  runLive();
 });
 
 $('#btnReset').on('click', function () {
@@ -515,16 +546,26 @@ $('#pageSize').on('change', () => doSearch(1));
 
 async function doSearch(page, fresh) {
   const seq = ++searchSeq;
-  $('#tblWrap').addClass('is-loading'); $('#btnSearch').prop('disabled', true);
+  $('#tblWrap').addClass('is-loading'); $('#liveInd').addClass('busy').removeClass('typing');
   try {
     const d = await api('search', Object.assign({}, lastParams, { page, pageSize: +$('#pageSize').val() }), { fresh });
     if (seq !== searchSeq) return;   // มีคำขอใหม่กว่า ทิ้งผลเก่า
     renderSearch(d);
   } catch (e) { if (seq === searchSeq) fail(e, 'ค้นหาไม่สำเร็จ'); }
-  finally { if (seq === searchSeq) { $('#tblWrap').removeClass('is-loading'); $('#btnSearch').prop('disabled', false); } }
+  finally { if (seq === searchSeq) { $('#tblWrap').removeClass('is-loading'); $('#liveInd').removeClass('busy'); } }
+}
+
+// ไฮไลต์คำที่ค้นหาในตาราง
+function hl(s, q) {
+  s = String(s == null ? '' : s);
+  if (!q) return esc(s);
+  const i = s.toLowerCase().indexOf(String(q).toLowerCase());
+  if (i < 0) return esc(s);
+  return esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + q.length)) + '</mark>' + esc(s.slice(i + q.length));
 }
 
 function renderSearch(d) {
+  lastTotal = d.total;
   $('#sumQty').text(nf(d.sumQty)); $('#sumCnt').text(nf(d.total));
   $('#sIn').text(nf(d.sums.Input)); $('#sOut').text(nf(d.sums.Output)); $('#sCh').text(nf(d.sums.Tochon)); $('#sSh').text(nf(d.sums.Toshuk));
 
@@ -539,13 +580,13 @@ function renderSearch(d) {
     const c = COLORS[r.type] || '#e2e0f5';
     return '<tr>' +
       '<td data-label="เวลา">' + esc(r.ts) + '</td>' +
-      '<td data-label="รหัส"><b>' + esc(r.code) + '</b></td>' +
-      '<td data-label="ประเภท"><span class="tbadge" style="--c:' + c + '">' + esc(LABELS[r.type] ? r.type : r.type) + '</span></td>' +
+      '<td data-label="รหัส"><b>' + hl(r.code, lastParams.code) + '</b></td>' +
+      '<td data-label="ประเภท"><span class="tbadge" style="--c:' + c + '">' + esc(r.type) + '</span></td>' +
       '<td data-label="จำนวน" class="num">' + nf(r.qty) + '</td>' +
-      '<td data-label="เอกสารอ้างอิง">' + esc(r.doc) + '</td>' +
-      '<td data-label="เบอร์ผ้า">' + esc(r.clothNo) + '</td>' +
-      '<td data-label="ขนาดผ้า">' + esc(r.size) + '</td>' +
-      '<td data-label="รหัสผ้า">' + esc(r.clothCode) + '</td></tr>';
+      '<td data-label="เอกสารอ้างอิง">' + hl(r.doc, lastParams.doc) + '</td>' +
+      '<td data-label="เบอร์ผ้า">' + hl(r.clothNo, lastParams.clothNo) + '</td>' +
+      '<td data-label="ขนาดผ้า">' + hl(r.size, lastParams.size) + '</td>' +
+      '<td data-label="รหัสผ้า">' + hl(r.clothCode, lastParams.clothCode) + '</td></tr>';
   }).join('');
   $('#tbody').html(html);
   $('#ftQty').text(nf(pageSum)); $('#ftAll').text('ทั้งหมด ' + nf(d.sumQty));
@@ -735,6 +776,10 @@ function demoApi(action, p) {
     const mk2 = (pre, n, s) => Array.from({ length:n }, (_, i) => pre + (s + i));
     return { code:mk2('P-', 40, 1000), doc:mk2('DOC-', 30, 2000), clothNo:mk2('N', 9, 1), size:['S','M','L','XL','60','90','120'], clothCode:mk2('C', 12, 100) };
   }
+  if (action === 'export') {
+    const rows = Array.from({ length:137 }, (_, n) => ['01/06/2025 ' + pad(8 + n % 10) + ':' + pad(n % 60) + ':00', 'P-' + (1000 + n % 40), TYPES[n % 4], (n * 7) % 50 + 5, 'DOC-' + (2000 + n % 30), 'N' + (1 + n % 9), ['S','M','L'][n % 3], 'C' + (100 + n % 12)]);
+    return { rows, total:137, sumQty:3680, truncated:false, limit:50000 };
+  }
   if (action === 'search') {
     const total = 137, ps = p.pageSize || 25, st = ((p.page || 1) - 1) * ps, cnt = Math.max(0, Math.min(ps, total - st));
     const rows = Array.from({ length:cnt }, (_, i) => { const n = st + i; return { ts:'01/06/2025 ' + pad(8 + n % 10) + ':' + pad(n % 60) + ':00', code:'P-' + (1000 + n % 40), type:TYPES[n % 4], qty:(n * 7) % 50 + 5, doc:'DOC-' + (2000 + n % 30), clothNo:'N' + (1 + n % 9), size:['S','M','L'][n % 3], clothCode:'C' + (100 + n % 12) }; });
@@ -755,6 +800,57 @@ function demoApi(action, p) {
 /* =====================================================
    เริ่มต้นระบบ
    ===================================================== */
+/* =====================================================
+   Export ข้อมูลที่ค้นหา (CSV / Excel) - ส่งออกทุกแถวที่ตรงเงื่อนไข ไม่ใช่เฉพาะหน้าปัจจุบัน
+   ===================================================== */
+const EXP_HEAD = ['เวลา','รหัส','ประเภท','จำนวน','เอกสารอ้างอิง','เบอร์ผ้า','ขนาดผ้า','รหัสผ้า'];
+const loadScript = url => new Promise((ok, bad) => {
+  const s = document.createElement('script'); s.src = url; s.onload = ok;
+  s.onerror = () => bad(new Error('โหลดไลบรารีไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต'));
+  document.head.appendChild(s);
+});
+const stamp = () => { const d = new Date(); return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()); };
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+// กันสูตร Excel แทรก (CSV injection)
+const safeCell = v => { v = String(v == null ? '' : v); return /^[=+\-@\t\r]/.test(v) ? "'" + v : v; };
+function toCSV(rows) {
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const lines = [EXP_HEAD.map(q).join(',')];
+  rows.forEach(r => lines.push(r.map((v, i) => i === 3 ? v : q(safeCell(v))).join(',')));
+  return '\uFEFF' + lines.join('\r\n');     // BOM ให้ Excel อ่านภาษาไทยถูกต้อง
+}
+
+$('.btn-export').on('click', async function () {
+  if (!lastTotal) return Swal.fire({ icon:'info', title:'ไม่มีข้อมูลให้ส่งออก', text:'กรุณาปรับเงื่อนไขการค้นหาก่อน', confirmButtonText:'ตกลง', confirmButtonColor:'#8a76ee' });
+  const ch = await Swal.fire({ icon:'question', title:'ส่งออกข้อมูล', html:'พบ <b>' + nf(lastTotal) + '</b> รายการตามเงื่อนไขปัจจุบัน<br>เลือกรูปแบบไฟล์',
+    showDenyButton:true, showCancelButton:true, confirmButtonText:'<i class="bi bi-filetype-csv"></i> CSV', denyButtonText:'<i class="bi bi-file-earmark-excel"></i> Excel (.xlsx)',
+    cancelButtonText:'ยกเลิก', confirmButtonColor:'#8a76ee', denyButtonColor:'#6fb8b2' });
+  if (ch.isDismissed) return;
+  const fmt = ch.isConfirmed ? 'csv' : 'xlsx';
+  Swal.fire({ title:'กำลังเตรียมไฟล์...', text:'โปรดรอสักครู่', allowOutsideClick:false, showConfirmButton:false, didOpen:() => Swal.showLoading() });
+  try {
+    const d = await api('export', lastParams, { skipMemo:true });
+    const name = 'stock-scan_' + stamp() + '.' + fmt;
+    if (fmt === 'csv') {
+      download(new Blob([toCSV(d.rows)], { type:'text/csv;charset=utf-8' }), name);
+    } else {
+      if (!window.XLSX) await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+      const ws = XLSX.utils.aoa_to_sheet([EXP_HEAD].concat(d.rows));
+      ws['!cols'] = [{ wch:20 }, { wch:14 }, { wch:10 }, { wch:10 }, { wch:18 }, { wch:10 }, { wch:10 }, { wch:12 }];
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'scan');
+      XLSX.writeFile(wb, name);
+    }
+    await Swal.fire({ icon: d.truncated ? 'warning' : 'success', title: d.truncated ? 'ส่งออกบางส่วน' : 'ส่งออกสำเร็จ',
+      html: d.truncated ? 'ข้อมูลมี ' + nf(d.total) + ' รายการ ส่งออกได้สูงสุด ' + nf(d.limit) + ' รายการ<br>กรุณาจำกัดช่วงวันที่ให้แคบลง' : 'บันทึกไฟล์ <b>' + esc(name) + '</b> (' + nf(d.rows.length) + ' รายการ)',
+      confirmButtonText:'ตกลง', confirmButtonColor:'#8a76ee' });
+  } catch (e) { fail(e, 'ส่งออกไม่สำเร็จ'); }
+});
+
 $(async function () {
   if (DEMO) $('#demoRibbon').removeClass('d-none');
   applyWidgets();
