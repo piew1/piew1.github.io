@@ -576,7 +576,7 @@ function renderSearch(d) {
   }
   let pageSum = 0;
 /* === const html = d.rows.map(r => { === */
-   const sortedRows = [...d.rows].sort((a, b) =>
+   const sortedRows = [...d.rows].sort((b, a) =>
   String(a.clothCode || '').localeCompare(
     String(b.clothCode || ''),
     'th',
