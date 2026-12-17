@@ -1,197 +1,164 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>สินค้าสำเร็จรูป(AB)</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.2/css/all.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap">
-  <style>
-    body { font-family: Sarabun, sans-serif; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สินค้าสำเร็จรูป(AB)</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root{color-scheme:light dark;--bg:#fff;--fg:#1d2329;--line:#a9b0b8;--accent:#ffc107}
+  @media (prefers-color-scheme:dark){:root{--bg:#171b20;--fg:#eef1f4;--line:#525b66}}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;padding:16px;font:16px/1.5 Sarabun,sans-serif;background:var(--bg);color:var(--fg)}
+  main{max-width:520px;margin:auto}
+  img{display:block;margin:0 auto 12px}
+  label{display:block;margin-bottom:10px;font-weight:700}
+  input,select,button{width:100%;padding:10px;font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+  button{background:var(--accent);color:#1d2329;border:0;font-weight:700;margin-top:8px;cursor:pointer}
+  button:disabled{opacity:.6}
+  #msg{font-weight:700;text-align:center}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}
+  a{color:inherit}
+</style>
 </head>
 <body>
-  <div class="container py-2">
-    <div class="col-md-8 mx-auto">
-      <div class="text-center mb-2">
-        <img src="https://lh3.googleusercontent.com/d/1yCn4QI15LHfmvW6dvcR6k026GqplhbQ" width="100" alt="" onerror="this.style.display='none'">
-      </div>
+<main>
+  <img src="https://drive.google.com/thumbnail?id=1yCn4QI15LHfmvW6dvcR6k026GqplhbQ_&sz=w200" width="100" alt="โลโก้" onerror="this.remove()">
+  <p id="msg" role="status"></p>
 
-      <!-- หน้า 1: สแกน -->
-      <div id="page1">
-        <div id="reader" class="mb-2"></div>
-        <div id="cameraError" class="alert alert-warning d-none"></div>
-        <label for="file" class="form-label">หรือเลือกรูป QR Code</label>
-        <input type="file" class="form-control mb-2" id="file" accept="image/*">
-        <a id="openExternal" target="_blank" rel="noopener">ถ้ากล้องไม่ทำงาน คลิกที่นี่</a>
-      </div>
+  <section id="page1">
+    <div id="reader"></div>
+    <button type="button" id="camBtn">เปิดกล้องอีกครั้ง</button>
+    <label>หรือเลือกรูป QR Code<input type="file" id="file" accept="image/*"></label>
+    <p>ถ้าเปิดใน LINE แล้วกล้องไม่ทำงาน <a href="?openExternalBrowser=1">คลิกที่นี่</a></p>
+  </section>
 
-      <!-- หน้า 2: ตรวจสอบและบันทึก -->
-      <div id="page2" class="d-none">
-        <form id="myForm">
-          <div class="row">
-            <div class="col-md-6 mb-2">
-              <label for="code">รหัส</label>
-              <input type="text" class="form-control" name="code" id="code" readonly>
-            </div>
-            <div class="col-md-6 mb-2">
-              <label for="io">รับเข้า-ส่งออก</label>
-              <select class="form-select" name="io" id="io" required>
-                <option value="" selected disabled>เลือก...</option>
-                <option value="Input">รับเข้า</option>
-                <option value="Output">ส่งออก</option>
-                <option value="Tochon">ย้ายไปชลบุรี</option>
-                <option value="Toshuk">ย้ายมาสุขุมวิท</option>
-              </select>
-            </div>
-            <div class="col-md-6 mb-2">
-              <label for="num">จำนวน</label>
-              <input type="number" class="form-control" name="num" id="num" min="0.01" step="any" inputmode="decimal" required>
-            </div>
-            <div class="col-md-6 mb-2">
-              <label for="note">เอกสารอ้างอิง</label>
-              <input type="text" class="form-control" name="note" id="note">
-            </div>
-            <div class="col-md-6 mb-2">
-              <label for="vcode">หมายเหตุ</label>
-              <input type="text" class="form-control" name="vcode" id="vcode">
-            </div>
-          </div>
-          <button type="submit" id="btnSave" class="btn btn-warning w-100 mb-2"><i class="fas fa-save"></i> บันทึกข้อมูล</button>
-          <button type="button" id="btnCancel" class="btn btn-outline-secondary w-100">ยกเลิก / สแกนใหม่</button>
-        </form>
-      </div>
+  <form id="page2" hidden>
+    <label>รหัส<input name="code" readonly required></label>
+    <label>รับเข้า-ส่งออก
+      <select name="io" required><option value="">เลือก...</option><option value="Input">รับเข้า</option><option value="Output">ส่งออก</option></select></label>
+    <label>จำนวน<input type="number" name="num" min="0.001" step="any" inputmode="decimal" required></label>
+    <label>เอกสารอ้างอิง<input name="note"></label>
+    <label>ผู้ค้า-ลูกค้า
+      <select name="vc" required><option value="">เลือก...</option><option value="Vendor">ผู้ค้า</option><option value="Customer">ลูกค้า</option></select></label>
+    <label>รหัส ผู้ค้า-ลูกค้า<input name="vcode"></label>
+    <label>PIN (ถ้าตั้งไว้)<input type="password" name="pin" autocomplete="off"></label>
+    <button id="saveBtn">บันทึกข้อมูล</button>
+    <button type="button" id="cancelBtn">สแกนใหม่</button>
+  </form>
 
-      <!-- หน้า 3: ผลการบันทึก -->
-      <div id="page3" class="d-none">
-        <h5 class="bg-warning p-2 text-center">รายละเอียดข้อมูล</h5>
-        <table class="table table-striped text-center"><tbody id="result"></tbody></table>
-        <button type="button" id="btnNew" class="btn btn-primary w-100"><i class="fa-solid fa-rotate-right"></i> กรอกข้อมูลใหม่</button>
-      </div>
-    </div>
-  </div>
+  <section id="page3" hidden>
+    <table id="tb"></table>
+    <button type="button" id="nextBtn">สแกนรายการต่อไป</button>
+  </section>
+</main>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
-  <script>
-    // >>> ใส่ URL ของ Web App (ลงท้ายด้วย /exec) ตรงนี้ <<<
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxA515_D52hM94ugpK8-YusH3m9y4b4PdRkcndRVAK1_sIFFJn4vk2IsNLSM3Ovyygs/exec';
+<script>
+// ★ ใส่ URL ของ Web App (ลงท้าย /exec) ตรงนี้
+const API_URL = 'https://script.google.com/macros/s/AKfycby_nLaT__2M5P89iC8mMMOUFjmtfgX3AmVIPxVPQM-uk9Yq-BCJDj7dnW8AaAotWTC1/exec';
 
-    const $ = id => document.getElementById(id);
-    const scanner = new Html5Qrcode('reader');
-    const config = { fps: 10, qrbox: (w, h) => { const s = Math.floor(Math.min(w, h) * 0.7); return { width: s, height: s }; } };
-    let handled = false;   // กันการอ่าน QR ซ้ำหลายครั้ง
-    let requestId = '';
+const $ = id => document.getElementById(id);
+const form = $('page2');
+const say = text => $('msg').textContent = text;
+let scanner, requestId, handled = false, starting = false;
 
-    // เปิดในเบราว์เซอร์ภายนอก (ใช้กับ LINE)
-    $('openExternal').href = location.origin + location.pathname + '?openExternalBrowser=1';
+function show(id) {
+  ['page1', 'page2', 'page3'].forEach(p => $(p).hidden = p !== id);
+}
 
-    function showPage(n) {
-      [1, 2, 3].forEach(i => $('page' + i).classList.toggle('d-none', i !== n));
-    }
+async function stopCamera() {
+  if (scanner && scanner.isScanning) await scanner.stop();
+}
 
-    async function startCamera() {
-      handled = false;
-      $('cameraError').classList.add('d-none');
-      if (scanner.isScanning) return;
-      try {
-        await scanner.start({ facingMode: 'environment' }, config, onScan);
-      } catch (err) {
-        console.error(err);
-        $('cameraError').textContent = 'เปิดกล้องไม่ได้ กรุณาอนุญาตการใช้กล้อง เปิดด้วย Chrome หรือ Safari หรือเลือกรูป QR Code แทน';
-        $('cameraError').classList.remove('d-none');
-      }
-    }
+async function startCamera() {
+  show('page1');
+  handled = false;
+  if (!window.Html5Qrcode) return say('โหลดตัวสแกนไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรช');
+  scanner = scanner || new Html5Qrcode('reader');
+  if (starting || scanner.isScanning) return;
+  starting = true;
+  try {
+    await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 250 }, onScan);
+    say('หันกล้องไปที่ QR Code');
+  } catch (err) {
+    say('เปิดกล้องไม่ได้ ให้อนุญาตการใช้กล้อง หรือเลือกรูป QR แทน (' + err + ')');
+  } finally {
+    starting = false;
+  }
+}
 
-    async function stopCamera() {
-      if (scanner.isScanning) await scanner.stop();
-      scanner.clear();
-    }
+// รูปแบบ QR: รหัส,Input/Output,จำนวน,เอกสาร,Vendor/Customer,รหัสผู้ค้า
+async function onScan(text) {
+  if (handled) return;
+  handled = true;
+  await stopCamera();
+  const values = text.split(',').map(s => s.trim());
+  form.reset();
+  ['code', 'io', 'num', 'note', 'vc', 'vcode'].forEach((name, i) => form.elements[name].value = values[i] || '');
+  try { form.elements.pin.value = localStorage.getItem('pin') || ''; } catch (e) {}
+  requestId = Date.now() + '-' + Math.random().toString(36).slice(2);
+  show('page2');
+  say('สแกนแล้ว: ' + text);
+}
 
-    async function onScan(message) {
-      if (handled) return;
-      handled = true;
-      await stopCamera();
-      fillForm(message);
-    }
+$('file').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file || !scanner || starting) return;
+  try {
+    await stopCamera();
+    await onScan(await scanner.scanFile(file, false));
+  } catch (err) {
+    await startCamera();
+    say('ไม่พบ QR Code ในรูป ลองถ่ายให้ชัดขึ้น');
+  }
+};
 
-    $('file').addEventListener('change', async e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      handled = true;
-      try {
-        await stopCamera();
-        fillForm(await scanner.scanFile(file, false));
-      } catch (err) {
-        console.error(err);
-        await Swal.fire({ icon: 'error', title: 'อ่าน QR Code จากรูปไม่ได้', text: 'ลองใช้รูปที่ชัดและเห็น QR เต็มทั้งภาพ' });
-        startCamera();
-      }
-      e.target.value = '';
+form.onsubmit = async e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  data.requestId = requestId;
+  $('saveBtn').disabled = $('cancelBtn').disabled = true;
+  say('กำลังบันทึก รอสักครู่..');
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 30000);
+  try {
+    // text/plain เพื่อไม่ให้เบราว์เซอร์ส่ง preflight ซึ่ง Apps Script ไม่รองรับ
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(data),
+      signal: abort.signal
     });
+    const out = await res.json();
+    if (!out.ok) return say('บันทึกไม่สำเร็จ: ' + out.error);
+    try { localStorage.setItem('pin', data.pin); } catch (e) {}
+    showResult(out.data);
+    say(out.duplicate ? 'รายการนี้บันทึกไปแล้ว ข้อมูลที่บันทึกคือ' : 'บันทึกข้อมูลเรียบร้อย');
+  } catch (err) {
+    say('เชื่อมต่อไม่ได้ กดบันทึกอีกครั้งได้ ถ้ายังไม่ได้ให้ตรวจ URL และสิทธิ์ของ Web App');
+  } finally {
+    clearTimeout(timer);
+    $('saveBtn').disabled = $('cancelBtn').disabled = false;
+  }
+};
 
-    // รูปแบบ QR: รหัส,รับเข้า-ส่งออก,จำนวน,เอกสารอ้างอิง,ขนาดผ้า
-    async function fillForm(message) {
-      const parts = message.split(',').map(s => s.trim());
-      $('myForm').reset();
-      ['code', 'io', 'num', 'note', 'vcode'].forEach((id, i) => $(id).value = parts[i] || '');
-      requestId = Date.now() + '-' + Math.random().toString(36).slice(2);
-      await Swal.fire({ icon: 'warning', titleText: 'รหัส: ' + message, confirmButtonText: 'ตกลง', confirmButtonColor: '#0d6efd' });
-      showPage(2);
-    }
+function showResult(row) {
+  const heads = ['เวลา', 'รหัส', 'รับเข้า-ส่งออก', 'จำนวน', 'เอกสารอ้างอิง', 'ผู้ค้า-ลูกค้า', 'รหัส ผู้ค้า-ลูกค้า'];
+  $('tb').textContent = '';
+  heads.forEach((head, i) => {
+    const tr = $('tb').insertRow();
+    tr.appendChild(document.createElement('th')).textContent = head;
+    tr.insertCell().textContent = row[i];
+  });
+  show('page3');
+}
 
-    function setSaving(saving) {
-      $('btnSave').disabled = $('btnCancel').disabled = saving;
-      $('btnSave').innerHTML = saving
-        ? '<span class="spinner-border spinner-border-sm"></span> รอสักครู่..'
-        : '<i class="fas fa-save"></i> บันทึกข้อมูล';
-    }
-
-    $('myForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      const data = Object.fromEntries(new FormData(e.target));
-      data.requestId = requestId;
-      setSaving(true);
-      try {
-        // ใช้ text/plain เพื่อไม่ให้เบราว์เซอร์ส่ง preflight ซึ่ง Apps Script ไม่รองรับ
-        const res = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(data)
-        });
-        const out = await res.json();
-        if (!out.ok) throw new Error(out.error);
-        showResult(out.data);
-      } catch (err) {
-        console.error(err);
-        Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: err.message + ' — ตรวจสอบอินเทอร์เน็ตแล้วกดบันทึกอีกครั้ง' });
-      } finally {
-        setSaving(false);
-      }
-    });
-
-    function showResult(row) {
-      $('result').replaceChildren();
-      ['รหัส', 'รับเข้า-ส่งออก', 'จำนวน', 'เอกสารอ้างอิง', 'หมายเหตุ'].forEach((label, i) => {
-        const tr = $('result').insertRow();
-        const th = document.createElement('th');
-        th.textContent = label;
-        tr.appendChild(th);
-        tr.insertCell().textContent = row[i + 1];
-      });
-      showPage(3);
-      Swal.fire({ position: 'top', icon: 'success', title: 'บันทึกข้อมูลเรียบร้อย', showConfirmButton: false, timer: 1500 });
-    }
-
-    function scanAgain() {
-      showPage(1);
-      startCamera();
-    }
-    $('btnCancel').addEventListener('click', scanAgain);
-    $('btnNew').addEventListener('click', scanAgain);
-
-    startCamera();
-  </script>
+$('camBtn').onclick = $('cancelBtn').onclick = $('nextBtn').onclick = () => { say(''); startCamera(); };
+startCamera();
+</script>
 </body>
 </html>
