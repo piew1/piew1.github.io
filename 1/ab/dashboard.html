@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#dbeafe">
+<title>Dashboard สินค้าสำเร็จรูป (AB)</title>
+
+<!-- ฟอนต์ Sarabun -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<!-- Bootstrap 5 + Bootstrap Icons -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+<style>
+/* =====================================================
+   ธีมสี Analogous Pastel (ม่วงคราม → ฟ้า → ฟ้าน้ำทะเล) + Glassmorphism
+   ===================================================== */
+:root{
+  --p1:#c7d2fe;  /* indigo pastel */
+  --p2:#bfdbfe;  /* blue pastel */
+  --p3:#a5f3fc;  /* cyan pastel */
+  --p4:#ddd6fe;  /* violet pastel */
+  --ink:#334155;
+  --ink-soft:#64748b;
+  --accent:#6d78e8;
+  --accent2:#4fa8e8;
+  --in:#38bdf8;
+  --out:#8b5cf6;
+  --glass:rgba(255,255,255,.55);
+  --glass-border:rgba(255,255,255,.75);
+  --shadow:0 10px 32px rgba(99,102,241,.14);
+}
+*{ -webkit-tap-highlight-color:transparent; }
+html,body{ font-family:'Sarabun',system-ui,sans-serif; color:var(--ink); }
+body{ min-height:100vh; background:#e6ebff; font-size:16px; }
+/* พื้นหลังแบบ fixed แยกชั้น (ไม่ใช้ overflow:hidden บน body เพื่อให้เลื่อนหน้าจอได้ปกติ) */
+.bg-layer{ position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
+  background:linear-gradient(135deg,#e0e7ff 0%,#dbeafe 45%,#cffafe 100%); }
+.blob{ position:absolute; border-radius:50%; filter:blur(60px); opacity:.65; animation:floaty 16s ease-in-out infinite; }
+.blob.b1{ width:340px; height:340px; background:var(--p4); top:-80px; left:-80px; }
+.blob.b2{ width:300px; height:300px; background:var(--p3); bottom:-60px; right:-60px; animation-delay:-5s; }
+.blob.b3{ width:260px; height:260px; background:var(--p2); top:40%; left:55%; animation-delay:-9s; }
+@keyframes floaty{ 0%,100%{ transform:translate(0,0) scale(1);} 50%{ transform:translate(30px,-36px) scale(1.12);} }
+
+/* การ์ดกระจก */
+.glass{ background:var(--glass); backdrop-filter:blur(14px) saturate(140%); -webkit-backdrop-filter:blur(14px) saturate(140%);
+  border:1px solid var(--glass-border); border-radius:20px; box-shadow:var(--shadow); }
+.pad{ padding:16px; }
+@media(min-width:768px){ .pad{ padding:20px; } }
+
+/* แถบหัวเว็บ */
+.app-bar{ position:sticky; top:8px; z-index:50; margin:8px 0 16px; padding:10px 14px; }
+.brand-ico{ width:44px; height:44px; border-radius:14px; display:grid; place-items:center; font-size:1.35rem; color:#fff;
+  background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 6px 16px rgba(109,120,232,.35); flex:0 0 auto; }
+.brand-title{ font-weight:700; font-size:1.05rem; line-height:1.2; }
+.brand-sub{ font-size:.8rem; color:var(--ink-soft); }
+.tabs-glass{ display:flex; gap:6px; background:rgba(255,255,255,.5); padding:4px; border-radius:14px; }
+.tab-btn{ flex:1; border:0; background:transparent; min-height:44px; padding:0 16px; border-radius:11px; font-weight:600; color:var(--ink-soft);
+  display:flex; align-items:center; justify-content:center; gap:6px; transition:all .25s; font-family:inherit; font-size:1rem; }
+.tab-btn.active{ background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; box-shadow:0 6px 14px rgba(109,120,232,.35); }
+
+/* ปุ่ม/ช่องกรอก ขนาดกดง่ายบนมือถือ */
+.form-control,.form-select{ min-height:46px; font-size:16px; border-radius:12px; background-color:rgba(255,255,255,.8); border:1px solid rgba(148,163,184,.35); font-family:inherit; }
+.form-control:focus,.form-select:focus{ border-color:var(--accent); box-shadow:0 0 0 .2rem rgba(109,120,232,.18); }
+.form-label{ font-size:.85rem; font-weight:600; color:var(--ink-soft); margin-bottom:4px; }
+.btn{ min-height:44px; border-radius:12px; font-weight:600; font-family:inherit; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.btn-grad{ color:#fff; border:0; background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 6px 14px rgba(109,120,232,.3); }
+.btn-grad:hover,.btn-grad:focus{ color:#fff; filter:brightness(1.05); }
+.btn-soft{ background:rgba(255,255,255,.75); border:1px solid rgba(148,163,184,.3); color:var(--ink); }
+.btn-soft:hover{ background:#fff; }
+.btn-soft.active{ background:var(--p1); border-color:var(--accent); color:#3730a3; }
+.btn:active{ transform:scale(.97); }
+
+/* KPI */
+.kpi{ display:flex; gap:12px; align-items:center; height:100%; }
+.kpi-ico{ width:46px; height:46px; border-radius:14px; display:grid; place-items:center; font-size:1.3rem; flex:0 0 auto; }
+.kpi-label{ font-size:.82rem; color:var(--ink-soft); font-weight:500; }
+.kpi-value{ font-size:1.45rem; font-weight:700; line-height:1.15; word-break:break-word; }
+.kpi-sub{ font-size:.75rem; color:var(--ink-soft); }
+.ico-in{ background:rgba(56,189,248,.2); color:#0284c7; }
+.ico-out{ background:rgba(139,92,246,.18); color:#6d28d9; }
+.ico-net{ background:rgba(45,212,191,.22); color:#0f766e; }
+.ico-tx{ background:rgba(99,102,241,.18); color:#4338ca; }
+.ico-item{ background:rgba(125,211,252,.28); color:#0369a1; }
+.ico-partner{ background:rgba(196,181,253,.35); color:#5b21b6; }
+
+.widget-title{ font-weight:700; display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.widget-title i{ color:var(--accent); }
+.widget-hidden{ display:none !important; }
+
+/* แอนิเมชัน CSS3 */
+.fade-up{ animation:fadeUp .5s ease both; }
+@keyframes fadeUp{ from{ opacity:0; transform:translateY(14px);} to{ opacity:1; transform:none;} }
+.shimmer{ display:inline-block; width:90px; height:1.3em; border-radius:8px; vertical-align:middle;
+  background:linear-gradient(90deg,rgba(255,255,255,.4),rgba(255,255,255,.95),rgba(255,255,255,.4)); background-size:200% 100%; animation:shine 1.2s linear infinite; }
+@keyframes shine{ from{ background-position:200% 0;} to{ background-position:-200% 0;} }
+.spin{ width:34px; height:34px; border-radius:50%; border:4px solid rgba(109,120,232,.2); border-top-color:var(--accent); animation:rot .8s linear infinite; }
+@keyframes rot{ to{ transform:rotate(360deg);} }
+@media(prefers-reduced-motion:reduce){ *{ animation-duration:.01ms !important; animation-iteration-count:1 !important; } }
+
+/* กราฟ */
+.chart-wrap{ position:relative; height:290px; }
+.chart-wrap.tall{ height:340px; }
+.chart-state{ position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:8px; color:var(--ink-soft); padding:12px; }
+.state-ico{ font-size:2rem; opacity:.7; }
+
+/* รายการ Top */
+.top-row{ display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px dashed rgba(148,163,184,.3); }
+.top-row:last-child{ border-bottom:0; }
+.rank{ width:30px; height:30px; border-radius:10px; display:grid; place-items:center; font-weight:700; font-size:.85rem; background:var(--p1); color:#3730a3; flex:0 0 auto; }
+.top-row:nth-child(1) .rank{ background:#fde68a; color:#92400e; }
+.top-row:nth-child(2) .rank{ background:#e2e8f0; color:#475569; }
+.top-row:nth-child(3) .rank{ background:#fed7aa; color:#9a3412; }
+.top-name{ font-weight:600; line-height:1.25; word-break:break-word; }
+.top-meta{ font-size:.78rem; color:var(--ink-soft); }
+.bar-track{ height:7px; background:rgba(148,163,184,.2); border-radius:6px; overflow:hidden; margin-top:5px; display:flex; }
+.bar-in{ background:linear-gradient(90deg,#7dd3fc,#38bdf8); } .bar-out{ background:linear-gradient(90deg,#c4b5fd,#8b5cf6); }
+.state-box{ text-align:center; color:var(--ink-soft); padding:26px 8px; }
+
+/* ตารางผลลัพธ์ */
+.table-wrap{ position:relative; }
+.rtable{ --bs-table-bg:transparent; margin:0; font-size:.93rem; }
+.rtable thead th{ background:rgba(199,210,254,.55); color:#3730a3; white-space:nowrap; border:0; font-weight:600; }
+.rtable td{ vertical-align:middle; }
+.badge-in{ background:rgba(56,189,248,.2); color:#0369a1; } .badge-out{ background:rgba(139,92,246,.18); color:#5b21b6; } .badge-na{ background:#e2e8f0; color:#475569; }
+.badge-soft{ padding:.4em .75em; border-radius:20px; font-weight:600; font-size:.8rem; }
+.thumb{ width:44px; height:44px; object-fit:cover; border-radius:10px; border:1px solid rgba(255,255,255,.8); cursor:pointer; background:#fff; }
+.loading-mask{ position:absolute; inset:0; background:rgba(255,255,255,.55); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); display:none; align-items:center; justify-content:center; z-index:5; border-radius:16px; }
+.chip{ display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:16px; background:rgba(255,255,255,.65); border:1px solid rgba(255,255,255,.8); height:100%; }
+.chip .v{ font-weight:700; font-size:1.2rem; line-height:1.1; } .chip .l{ font-size:.78rem; color:var(--ink-soft); }
+.chip.main{ background:linear-gradient(135deg,rgba(199,210,254,.85),rgba(165,243,252,.8)); }
+.page-link{ min-width:42px; min-height:42px; display:grid; place-items:center; border-radius:10px !important; margin:0 2px; border:0; background:rgba(255,255,255,.7); color:var(--ink); }
+.page-item.active .page-link{ background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; }
+.page-item.disabled .page-link{ opacity:.5; background:rgba(255,255,255,.4); }
+.data-note{ font-size:.8rem; color:#0f766e; background:rgba(153,246,228,.35); border-radius:12px; padding:6px 12px; display:inline-block; }
+
+/* ตารางแบบการ์ดบนมือถือ */
+@media (max-width:767.98px){
+  .rtable thead,.rtable tfoot{ display:none; }
+  .rtable,.rtable tbody,.rtable tr,.rtable td{ display:block; width:100%; }
+  .rtable tr{ background:rgba(255,255,255,.75); border-radius:16px; margin-bottom:10px; padding:8px 14px; box-shadow:0 4px 14px rgba(99,102,241,.1); }
+  .rtable td{ display:flex; justify-content:space-between; gap:14px; border:0 !important; padding:5px 0; text-align:right; word-break:break-word; }
+  .rtable td::before{ content:attr(data-label); font-weight:600; color:var(--ink-soft); text-align:left; flex:0 0 38%; }
+  .kpi-value{ font-size:1.25rem; }
+  .chart-wrap{ height:260px; }
+}
+.swal2-popup{ font-family:'Sarabun',sans-serif !important; border-radius:22px !important; }
+.swal2-html-container{ font-size:1rem !important; }
+footer{ color:var(--ink-soft); font-size:.8rem; text-align:center; padding:18px 0 28px; }
+</style>
+</head>
+<body>
+<!-- พื้นหลังเคลื่อนไหวด้วย CSS ล้วน -->
+<div class="bg-layer" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<div class="container-xl px-2 px-md-3">
+
+  <!-- ===== แถบหัวเว็บ + เมนู ===== -->
+  <header class="glass app-bar">
+    <div class="d-flex align-items-center gap-2 gap-md-3 flex-wrap">
+      <div class="brand-ico"><i class="bi bi-box-seam"></i></div>
+      <div class="me-auto">
+        <div class="brand-title">Dashboard สินค้าสำเร็จรูป (AB)</div>
+        <div class="brand-sub" id="lastUpdate">ยังไม่ได้โหลดข้อมูล</div>
+      </div>
+      <button class="btn btn-soft" id="btnRefresh" title="รีเฟรชข้อมูลจาก Google Sheets"><i class="bi bi-arrow-clockwise"></i><span class="d-none d-sm-inline">รีเฟรช</span></button>
+      <div class="tabs-glass w-100 w-md-auto order-last order-md-0" style="max-width:100%;">
+        <button class="tab-btn active" data-page="dashboard"><i class="bi bi-speedometer2"></i> Dashboard</button>
+        <button class="tab-btn" data-page="search"><i class="bi bi-search"></i> ค้นหา</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================
+       หน้า Dashboard
+       =================================================== -->
+  <section id="page-dashboard">
+    <div class="glass pad mb-3 fade-up">
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-lg-auto">
+          <label class="form-label">ช่วงเวลา</label>
+          <div class="d-flex flex-wrap gap-2" id="presetGroup">
+            <button class="btn btn-soft" data-preset="7">7 วัน</button>
+            <button class="btn btn-soft" data-preset="30">30 วัน</button>
+            <button class="btn btn-soft" data-preset="month">เดือนนี้</button>
+            <button class="btn btn-soft active" data-preset="all">ทั้งหมด</button>
+          </div>
+        </div>
+        <div class="col-6 col-lg-2"><label class="form-label" for="dFrom">ตั้งแต่</label><input type="date" id="dFrom" class="form-control"></div>
+        <div class="col-6 col-lg-2"><label class="form-label" for="dTo">ถึง</label><input type="date" id="dTo" class="form-control"></div>
+        <div class="col-12 col-lg ms-lg-auto d-flex gap-2 justify-content-lg-end">
+          <button class="btn btn-grad flex-fill flex-lg-grow-0" id="btnCustomize"><i class="bi bi-sliders"></i> เลือกการ์ด/กราฟ</button>
+        </div>
+      </div>
+      <div class="mt-2" id="dashNote"></div>
+    </div>
+
+    <div class="row g-3" id="widgetGrid">
+      <!-- การ์ดสรุป -->
+      <div class="col-6 col-lg-4 col-xl-2 widget" data-widget="kpiIn" id="w-kpiIn"><div class="glass pad kpi fade-up"><div class="kpi-ico ico-in"><i class="bi bi-box-arrow-in-down"></i></div><div><div class="kpi-label">รับเข้ารวม</div><div class="kpi-value">-</div><div class="kpi-sub">-</div></div></div></div>
+      <div class="col-6 col-lg-4 col-xl-2 widget" data-widget="kpiOut" id="w-kpiOut"><div class="glass pad kpi fade-up"><div class="kpi-ico ico-out"><i class="bi bi-box-arrow-up"></i></div><div><div class="kpi-label">เบิกออก/ส่งออกรวม</div><div class="kpi-value">-</div><div class="kpi-sub">-</div></div></div></div>
+      <div class="col-6 col-lg-4 col-xl-2 widget" data-widget="kpiNet" id="w-kpiNet"><div class="glass pad kpi fade-up"><div class="kpi-ico ico-net"><i class="bi bi-arrow-left-right"></i></div><div><div class="kpi-label">สุทธิ (รับ − เบิก)</div><div class="kpi-value">-</div><div class="kpi-sub">-</div></div></div></div>
+      <div class="col-6 col-lg-4 col-xl-2 widget" data-widget="kpiTx" id="w-kpiTx"><div class="glass pad kpi fade-up"><div class="kpi-ico ico-tx"><i class="bi bi-receipt"></i></div><div><div class="kpi-label">จำนวนรายการ</div><div class="kpi-value">-</div><div class="kpi-sub">-</div></div></div></div>
+      <div class="col-6 col-lg-4 col-xl-2 widget" data-widget="kpiItems" id="w-kpiItems"><div class="glass pad kpi fade-up"><div class="kpi-ico ico-item"><i class="bi bi-tags"></i></div><div><div class="kpi-label">จำนวนรหัสสินค้า</div><div class="kpi-value">-</div><div class="kpi-sub">-</div></div></div></div>
+      <div class="col-6 col-lg-4 col-xl-2 widget" data-widget="kpiPartners" id="w-kpiPartners"><div class="glass pad kpi fade-up"><div class="kpi-ico ico-partner"><i class="bi bi-people"></i></div><div><div class="kpi-label">ผู้ค้า/ลูกค้า</div><div class="kpi-value">-</div><div class="kpi-sub">-</div></div></div></div>
+
+      <!-- กราฟ -->
+      <div class="col-12 col-xl-8 widget" data-widget="chartTrend" id="w-chartTrend"><div class="glass pad h-100 fade-up">
+        <div class="widget-title"><i class="bi bi-graph-up-arrow"></i> แนวโน้ม รับเข้า / เบิกออก</div>
+        <div class="chart-wrap"><canvas id="cv-chartTrend"></canvas><div class="chart-state"></div></div></div></div>
+      <div class="col-12 col-md-6 col-xl-4 widget" data-widget="chartShare" id="w-chartShare"><div class="glass pad h-100 fade-up">
+        <div class="widget-title"><i class="bi bi-pie-chart"></i> สัดส่วน รับเข้า : เบิกออก</div>
+        <div class="chart-wrap"><canvas id="cv-chartShare"></canvas><div class="chart-state"></div></div></div></div>
+      <div class="col-12 col-lg-6 widget" data-widget="chartItems" id="w-chartItems"><div class="glass pad h-100 fade-up">
+        <div class="widget-title"><i class="bi bi-bar-chart-line"></i> Top สินค้า (กราฟ)</div>
+        <div class="chart-wrap tall"><canvas id="cv-chartItems"></canvas><div class="chart-state"></div></div></div></div>
+      <div class="col-12 col-lg-6 widget" data-widget="chartPartners" id="w-chartPartners"><div class="glass pad h-100 fade-up">
+        <div class="widget-title"><i class="bi bi-bar-chart"></i> Top ผู้ค้า-ลูกค้า (กราฟ)</div>
+        <div class="chart-wrap tall"><canvas id="cv-chartPartners"></canvas><div class="chart-state"></div></div></div></div>
+      <div class="col-12 widget" data-widget="chartBalance" id="w-chartBalance"><div class="glass pad h-100 fade-up">
+        <div class="widget-title"><i class="bi bi-exclamation-triangle"></i> สินค้าคงเหลือล่าสุด (ต่ำสุด 10 อันดับ)</div>
+        <div class="chart-wrap"><canvas id="cv-chartBalance"></canvas><div class="chart-state"></div></div></div></div>
+
+      <!-- รายการ Top -->
+      <div class="col-12 col-lg-6 widget" data-widget="listItems" id="w-listItems"><div class="glass pad h-100 fade-up">
+        <div class="widget-title"><i class="bi bi-trophy"></i> Top สินค้า</div><div class="list-body"></div></div></div>
+      <div class="col-12 col-lg-6 widget" data-widget="listPartners" id="w-listPartners"><div class="glass pad h-100 fade-up">
+        <div class="widget-title"><i class="bi bi-award"></i> Top ผู้ค้า-ลูกค้า</div><div class="list-body"></div></div></div>
+    </div>
+  </section>
+
+  <!-- ===================================================
+       หน้า ค้นหา
+       =================================================== -->
+  <section id="page-search" class="d-none">
+    <div class="glass pad mb-3 fade-up">
+      <div class="row g-2">
+        <div class="col-6 col-lg-2"><label class="form-label" for="sFrom">วันที่เริ่มต้น</label><input type="date" id="sFrom" class="form-control live"></div>
+        <div class="col-6 col-lg-2"><label class="form-label" for="sTo">วันที่สิ้นสุด</label><input type="date" id="sTo" class="form-control live"></div>
+        <div class="col-6 col-lg-2"><label class="form-label" for="sCode">รหัส / Description</label><input type="text" id="sCode" class="form-control live" list="dlCodes" placeholder="พิมพ์เพื่อค้นหา" autocomplete="off"></div>
+        <div class="col-6 col-lg-2"><label class="form-label" for="sType">รับเข้า-เบิกออก</label>
+          <select id="sType" class="form-select live"><option value="">ทั้งหมด</option><option value="IN">รับเข้า</option><option value="OUT">เบิกออก</option></select></div>
+        <div class="col-6 col-lg-2"><label class="form-label" for="sDoc">เอกสารอ้างอิง</label><input type="text" id="sDoc" class="form-control live" placeholder="เลขที่เอกสาร" autocomplete="off"></div>
+        <div class="col-6 col-lg-2"><label class="form-label" for="sPartner">ชื่อผู้ค้า-ลูกค้า</label><input type="text" id="sPartner" class="form-control live" list="dlPartners" placeholder="ชื่อ/รหัส" autocomplete="off"></div>
+      </div>
+      <datalist id="dlCodes"></datalist><datalist id="dlPartners"></datalist>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <button class="btn btn-soft" id="btnReset"><i class="bi bi-x-circle"></i> ล้างเงื่อนไข</button>
+        <div class="dropdown ms-auto">
+          <button class="btn btn-grad dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-download"></i> Export</button>
+          <ul class="dropdown-menu dropdown-menu-end shadow">
+            <li><a class="dropdown-item py-2" href="#" data-export="csv"><i class="bi bi-filetype-csv me-2"></i>ไฟล์ CSV</a></li>
+            <li><a class="dropdown-item py-2" href="#" data-export="xls"><i class="bi bi-file-earmark-excel me-2"></i>ไฟล์ Excel (.xls)</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- สรุปผลรวม -->
+    <div class="row g-2 mb-3">
+      <div class="col-12 col-md-6 col-lg-3"><div class="chip main"><i class="bi bi-calculator fs-3" style="color:#4338ca"></i><div><div class="v" id="sSumQty">-</div><div class="l">ผลรวมจำนวน (ตามเงื่อนไข)</div></div></div></div>
+      <div class="col-4 col-lg-3"><div class="chip"><i class="bi bi-box-arrow-in-down fs-4" style="color:#0284c7"></i><div><div class="v" id="sSumIn">-</div><div class="l">รับเข้า</div></div></div></div>
+      <div class="col-4 col-lg-3"><div class="chip"><i class="bi bi-box-arrow-up fs-4" style="color:#6d28d9"></i><div><div class="v" id="sSumOut">-</div><div class="l">เบิกออก</div></div></div></div>
+      <div class="col-4 col-lg-3"><div class="chip"><i class="bi bi-list-ol fs-4" style="color:#4338ca"></i><div><div class="v" id="sCount">-</div><div class="l">รายการ</div></div></div></div>
+    </div>
+
+    <div class="glass pad fade-up" id="tableCard">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <div class="widget-title mb-0"><i class="bi bi-table"></i> ผลการค้นหา</div>
+        <div class="ms-auto d-flex align-items-center gap-2">
+          <label class="form-label mb-0" for="sPageSize">แสดง</label>
+          <select id="sPageSize" class="form-select" style="width:92px"><option>10</option><option selected>25</option><option>50</option><option>100</option></select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div class="loading-mask" id="tblMask"><div class="spin"></div></div>
+        <div class="table-responsive">
+          <table class="table rtable align-middle">
+            <thead><tr>
+              <th>วันที่-เวลา</th><th>รหัส</th><th>Description</th><th>รับเข้า-เบิกออก</th><th class="text-end">จำนวน</th>
+              <th>เอกสารอ้างอิง</th><th>ผู้ค้า-ลูกค้า</th><th>รหัสผู้ค้า</th><th>ชื่อผู้ค้า-ลูกค้า</th><th>รูป</th><th class="text-end">คงเหลือ</th>
+            </tr></thead>
+            <tbody id="tblBody"></tbody>
+            <tfoot><tr class="fw-bold"><td colspan="4" class="text-end">ผลรวมจำนวน (ทุกหน้าตามเงื่อนไข)</td><td class="text-end" id="tfSum">-</td><td colspan="6"></td></tr></tfoot>
+          </table>
+        </div>
+      </div>
+      <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 mt-3">
+        <div class="text-secondary small" id="pageInfo">-</div>
+        <nav><ul class="pagination mb-0 flex-wrap justify-content-center" id="pager"></ul></nav>
+      </div>
+    </div>
+  </section>
+
+  <footer>© Dashboard สินค้าสำเร็จรูป (AB) · ข้อมูลจาก Google Sheets (อ่านอย่างเดียว)</footer>
+</div>
+
+<!-- Libraries -->
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<script>
+'use strict';
+/* =====================================================
+   ตั้งค่า: ใส่ URL ของ Web App (ได้จากการ Deploy Code.gs)
+   ===================================================== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxlvT44YZoNO1Wup6xSYqj3cUBgbwH1Snsjw1TmnqvnVZTlX-D82ny1DqPJfWp45OUy/exec';
+const API_READY = API_URL.indexOf('PASTE_DEPLOYMENT_ID_HERE') === -1;
+
+/* ---------- SweetAlert2 ตั้งค่ากลาง ---------- */
+const SW = Swal.mixin({
+  buttonsStyling:false,
+  customClass:{ confirmButton:'btn btn-grad px-4 mx-1', cancelButton:'btn btn-soft px-4 mx-1', denyButton:'btn btn-soft px-4 mx-1' }
+});
+const Toast = Swal.mixin({ toast:true, position:'top', showConfirmButton:false, timer:3200, timerProgressBar:true });
+
+/* =====================================================
+   Safe Helpers — ป้องกัน null / undefined / NaN / Infinity
+   ===================================================== */
+const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isNil = v => v === null || v === undefined || v === '' || (typeof v === 'number' && !Number.isFinite(v));
+const dash = v => isNil(v) ? '-' : v;
+const num = v => { if (isNil(v)) return 0; const n = Number(v); return Number.isFinite(n) ? n : 0; };       // ตัวเลขสำหรับกราฟ/คำนวณ (ค่าเสีย = 0)
+const hasNum = v => !isNil(v) && Number.isFinite(Number(v));
+const fmt = (v, def = '-') => hasNum(v) ? Number(v).toLocaleString('th-TH', { maximumFractionDigits: 2 }) : def;
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const trunc = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+const nowTxt = () => new Date().toLocaleTimeString('th-TH', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+
+/* =====================================================
+   เรียก API (POST text/plain เพื่อเลี่ยง CORS preflight)
+   - มี timeout, ลองใหม่ 1 ครั้งเมื่อเครือข่ายล้มเหลว
+   - ทำหน้าที่แทน google.script.run: then = success, catch = failure
+   ===================================================== */
+async function api(action, params = {}, opt = {}) {
+  if (!API_READY) throw new Error('ยังไม่ได้ตั้งค่า API_URL ในไฟล์ index.html');
+  let lastErr;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ctrl = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, opt.timeout || 45000);
+    if (opt.signal) { if (opt.signal.aborted) ctrl.abort(); else opt.signal.addEventListener('abort', () => ctrl.abort(), { once:true }); }
+    try {
+      const res = await fetch(API_URL, {
+        method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({}, params, { action })), signal: ctrl.signal, redirect:'follow'
+      });
+      if (!res.ok) throw new Error('เซิร์ฟเวอร์ตอบกลับผิดปกติ (HTTP ' + res.status + ')');
+      const text = await res.text();
+      let json = null;
+      try { json = JSON.parse(text); } catch (e) { throw new Error('ข้อมูลที่ได้รับไม่ใช่ JSON — ตรวจสอบว่า Deploy เป็น "Anyone" และ API_URL ถูกต้อง'); }
+      if (!json || json.ok !== true) throw new Error((json && json.error) || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์');
+      return json.data;
+    } catch (e) {
+      if (e.name === 'AbortError') {
+        if (timedOut) { lastErr = new Error('หมดเวลาการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง'); }
+        else { const a = new Error('ABORT'); a.code = 'ABORT'; throw a; }
+      } else { lastErr = e; }
+      const retryable = (e instanceof TypeError) || timedOut;
+      if (!retryable) throw lastErr;
+    } finally { clearTimeout(timer); }
+  }
+  throw (lastErr instanceof TypeError || (lastErr && /fetch/i.test(lastErr.message))) ? new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตหรือ API_URL') : lastErr;
+}
+
+const errText = e => (e && e.message) ? e.message : 'เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ';
+
+/* =====================================================
+   ส่วนที่ 1: Dashboard
+   ===================================================== */
+// รายการการ์ด/กราฟที่ผู้ใช้เลือกแสดงได้ (section = ส่วนข้อมูลจาก server)
+const WIDGETS = [
+  { key:'kpiIn', label:'รับเข้ารวม', group:'การ์ดสรุป', section:'summary' },
+  { key:'kpiOut', label:'เบิกออก/ส่งออกรวม', group:'การ์ดสรุป', section:'summary' },
+  { key:'kpiNet', label:'สุทธิ (รับ − เบิก)', group:'การ์ดสรุป', section:'summary' },
+  { key:'kpiTx', label:'จำนวนรายการ', group:'การ์ดสรุป', section:'summary' },
+  { key:'kpiItems', label:'จำนวนรหัสสินค้า', group:'การ์ดสรุป', section:'summary' },
+  { key:'kpiPartners', label:'จำนวนผู้ค้า/ลูกค้า', group:'การ์ดสรุป', section:'summary' },
+  { key:'chartTrend', label:'กราฟแนวโน้ม รับเข้า/เบิกออก', group:'กราฟ', section:'trend' },
+  { key:'chartShare', label:'กราฟสัดส่วน รับเข้า : เบิกออก', group:'กราฟ', section:'summary' },
+  { key:'chartItems', label:'กราฟ Top สินค้า', group:'กราฟ', section:'topItems' },
+  { key:'chartPartners', label:'กราฟ Top ผู้ค้า-ลูกค้า', group:'กราฟ', section:'topPartners' },
+  { key:'chartBalance', label:'กราฟสินค้าคงเหลือต่ำสุด', group:'กราฟ', section:'balance' },
+  { key:'listItems', label:'รายการ Top สินค้า', group:'รายการ Top', section:'topItems' },
+  { key:'listPartners', label:'รายการ Top ผู้ค้า-ลูกค้า', group:'รายการ Top', section:'topPartners' }
+];
+const PREF_KEY = 'ab_dash_widgets_v1';
+let enabled = loadPrefs();
+let lastDash = null;          // เก็บข้อมูล Dashboard ล่าสุด เพื่อวาดใหม่เมื่อเปลี่ยนการเลือก
+const charts = {};            // เก็บ Chart.js instance แยกตามกราฟ
+let dashReq = 0;
+
+function loadPrefs() {
+  const def = {}; WIDGETS.forEach(w => def[w.key] = true);
+  try { const s = JSON.parse(localStorage.getItem(PREF_KEY) || 'null'); if (s && typeof s === 'object') WIDGETS.forEach(w => { if (typeof s[w.key] === 'boolean') def[w.key] = s[w.key]; }); } catch (e) {}
+  return def;
+}
+function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(enabled)); } catch (e) {} }
+function applyVisibility() { $('.widget').each(function () { $(this).toggleClass('widget-hidden', !enabled[$(this).data('widget')]); }); }
+
+/* ---------- สถานะแต่ละ Widget (แยกกัน ไม่กระทบกัน) ---------- */
+const kindOf = k => k.indexOf('kpi') === 0 ? 'kpi' : (k.indexOf('chart') === 0 ? 'chart' : 'list');
+
+function setLoading(key) {
+  const kind = kindOf(key), $w = $('#w-' + key);
+  if (kind === 'kpi') { $w.find('.kpi-value').html('<span class="shimmer"></span>'); $w.find('.kpi-sub').text('กำลังโหลด...'); }
+  else if (kind === 'chart') setChartState(key, 'loading');
+  else $w.find('.list-body').html('<div class="state-box"><div class="spin mx-auto mb-2"></div>กำลังโหลด...</div>');
+}
+function setError(key, msg) {
+  const kind = kindOf(key), $w = $('#w-' + key);
+  const m = esc(msg || 'โหลดไม่สำเร็จ');
+  if (kind === 'kpi') { $w.find('.kpi-value').text('-'); $w.find('.kpi-sub').text('โหลดไม่สำเร็จ'); }
+  else if (kind === 'chart') setChartState(key, 'error', msg);
+  else $w.find('.list-body').html('<div class="state-box"><i class="bi bi-exclamation-circle state-ico d-block"></i>' + m + '<div><button class="btn btn-soft mt-2 btn-retry"><i class="bi bi-arrow-repeat"></i> ลองใหม่</button></div></div>');
+}
+function destroyChart(key) { if (charts[key]) { try { charts[key].destroy(); } catch (e) {} delete charts[key]; } }
+function setChartState(key, state, msg) {
+  const $w = $('#w-' + key), $st = $w.find('.chart-state'), $cv = $('#cv-' + key);
+  if (state === 'ok') { $st.hide().empty(); $cv.show(); return; }
+  destroyChart(key); $cv.hide();
+  let html = '';
+  if (state === 'loading') html = '<div class="spin"></div><div>กำลังโหลด...</div>';
+  else if (state === 'empty') html = '<i class="bi bi-inbox state-ico"></i><div class="fw-semibold">No Data Available</div>';
+  else html = '<i class="bi bi-exclamation-circle state-ico"></i><div>' + esc(msg || 'ไม่สามารถแสดงกราฟนี้ได้') + '</div><button class="btn btn-soft btn-retry"><i class="bi bi-arrow-repeat"></i> ลองใหม่</button>';
+  $st.css('display','flex').html(html);
+}
+function drawChart(key, config) {
+  if (typeof Chart === 'undefined') throw new Error('โหลดไลบรารีกราฟไม่สำเร็จ');
+  const cv = document.getElementById('cv-' + key);
+  if (!cv) throw new Error('ไม่พบพื้นที่แสดงกราฟ');
+  setChartState(key, 'ok');
+  destroyChart(key);
+  charts[key] = new Chart(cv, config);
+}
+
+/* ---------- ตัวเลือกพื้นฐานของกราฟ ---------- */
+function baseOpts(extra) {
+  return Object.assign({ responsive:true, maintainAspectRatio:false, animation:{ duration:600 },
+    plugins:{ legend:{ position:'bottom', labels:{ usePointStyle:true, boxWidth:8 } }, tooltip:{ callbacks:{ label: c => ' ' + ((c.dataset && c.dataset.label) || c.label || '') + ': ' + fmt(c.raw) } } }
+  }, extra || {});
+}
+const C_IN = { bg:'rgba(125,211,252,.55)', bd:'#38bdf8' }, C_OUT = { bg:'rgba(196,181,253,.6)', bd:'#8b5cf6' }, C_BAL = { bg:'rgba(94,234,212,.55)', bd:'#14b8a6' };
+const hasData = arr => Array.isArray(arr) && arr.some(v => hasNum(v) && Number(v) !== 0);   // ใช้ตัดสินว่า Series นี้มีข้อมูลจริงหรือไม่
+
+/* ---------- ฟังก์ชันวาดแต่ละ Widget ---------- */
+function labelDate(l, gran) {
+  const p = String(l || '').split('-').map(Number);
+  if (gran === 'month' && p.length >= 2 && p[0] && p[1]) return new Date(p[0], p[1]-1, 1).toLocaleDateString('th-TH', { month:'short', year:'2-digit' });
+  if (p.length >= 3 && p[0] && p[1] && p[2]) return new Date(p[0], p[1]-1, p[2]).toLocaleDateString('th-TH', { day:'numeric', month:'short' });
+  return String(l || '-');
+}
+function setKpi(key, value, sub) { const $w = $('#w-' + key); $w.find('.kpi-value').text(value); $w.find('.kpi-sub').text(sub); }
+
+const RENDER = {
+  kpiIn: s => setKpi('kpiIn', s ? fmt(s.totalIn, '0') : '-', s ? fmt(s.inCount, '0') + ' รายการ' : '-'),
+  kpiOut: s => setKpi('kpiOut', s ? fmt(s.totalOut, '0') : '-', s ? fmt(s.outCount, '0') + ' รายการ' : '-'),
+  kpiNet: s => setKpi('kpiNet', s ? fmt(s.net, '0') : '-', 'รับเข้า − เบิกออก'),
+  kpiTx: s => setKpi('kpiTx', s ? fmt(s.txCount, '0') : '-', s && num(s.skipped) > 0 ? 'ข้ามไม่สมบูรณ์ ' + fmt(s.skipped) : 'ทั้งหมดในช่วงที่เลือก'),
+  kpiItems: s => setKpi('kpiItems', s ? fmt(s.itemCount, '0') : '-', 'รหัสไม่ซ้ำ'),
+  kpiPartners: s => setKpi('kpiPartners', s ? fmt(s.partnerCount, '0') : '-', 'ชื่อไม่ซ้ำ'),
+
+  // กราฟแนวโน้ม: ข้าม Series ที่ไม่มีข้อมูล
+  chartTrend: t => {
+    if (!t || !Array.isArray(t.labels) || !t.labels.length) return setChartState('chartTrend', 'empty');
+    const labels = t.labels.map(l => labelDate(l, t.granularity));
+    const ds = [];
+    if (hasData(t.inQty)) ds.push({ label:'รับเข้า', data:t.inQty.map(num), borderColor:C_IN.bd, backgroundColor:C_IN.bg, fill:true, tension:.35, pointRadius:2 });
+    if (hasData(t.outQty)) ds.push({ label:'เบิกออก', data:t.outQty.map(num), borderColor:C_OUT.bd, backgroundColor:C_OUT.bg, fill:true, tension:.35, pointRadius:2 });
+    if (!ds.length) return setChartState('chartTrend', 'empty');
+    drawChart('chartTrend', { type:'line', data:{ labels, datasets:ds }, options:baseOpts({ interaction:{ mode:'index', intersect:false }, scales:{ y:{ beginAtZero:true, ticks:{ callback: v => fmt(v) } }, x:{ ticks:{ maxRotation:0, autoSkip:true } } } }) });
+  },
+  chartShare: s => {
+    if (!s) return setChartState('chartShare', 'empty');
+    const labels = [], data = [], colors = [];
+    if (num(s.totalIn) > 0) { labels.push('รับเข้า'); data.push(num(s.totalIn)); colors.push(C_IN.bg); }
+    if (num(s.totalOut) > 0) { labels.push('เบิกออก'); data.push(num(s.totalOut)); colors.push(C_OUT.bg); }
+    if (!data.length) return setChartState('chartShare', 'empty');
+    drawChart('chartShare', { type:'doughnut', data:{ labels, datasets:[{ data, backgroundColor:colors, borderColor:'#fff', borderWidth:3 }] },
+      options:{ responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{ position:'bottom', labels:{ usePointStyle:true } }, tooltip:{ callbacks:{ label: c => ' ' + c.label + ': ' + fmt(c.raw) } } } } });
+  },
+  chartItems: list => stackedBar('chartItems', list, r => trunc(r.code || r.name || '-', 14)),
+  chartPartners: list => stackedBar('chartPartners', list, r => trunc(r.key || '-', 18)),
+  chartBalance: list => {
+    const rows = (Array.isArray(list) ? list : []).filter(r => r && hasNum(r.balance));
+    if (!rows.length) return setChartState('chartBalance', 'empty');
+    drawChart('chartBalance', { type:'bar', data:{ labels: rows.map(r => trunc(r.code || r.name || '-', 14)),
+      datasets:[{ label:'คงเหลือ', data: rows.map(r => num(r.balance)), backgroundColor:C_BAL.bg, borderColor:C_BAL.bd, borderWidth:1.5, borderRadius:8 }] },
+      options:baseOpts({ plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ title: i => { const r = rows[i[0].dataIndex]; return r ? (r.code || '-') + (r.name ? ' · ' + r.name : '') : ''; }, label: c => ' คงเหลือ: ' + fmt(c.raw) } } }, scales:{ y:{ ticks:{ callback: v => fmt(v) } } } }) });
+  },
+  listItems: list => topList('listItems', list, r => ({ title: r.code || r.name || '-', sub: r.code && r.name ? r.name : '' })),
+  listPartners: list => topList('listPartners', list, r => ({ title: r.key || '-', sub: '' }))
+};
+
+// กราฟแท่งแนวนอนแบบซ้อน (รับเข้า/เบิกออก) — ข้าม Series ที่ไม่มีข้อมูล
+function stackedBar(key, list, labelFn) {
+  const rows = (Array.isArray(list) ? list : []).filter(r => r && (num(r.inQty) > 0 || num(r.outQty) > 0));
+  if (!rows.length) return setChartState(key, 'empty');
+  const ds = [];
+  const ins = rows.map(r => num(r.inQty)), outs = rows.map(r => num(r.outQty));
+  if (hasData(ins)) ds.push({ label:'รับเข้า', data:ins, backgroundColor:C_IN.bg, borderColor:C_IN.bd, borderWidth:1.5, borderRadius:6 });
+  if (hasData(outs)) ds.push({ label:'เบิกออก', data:outs, backgroundColor:C_OUT.bg, borderColor:C_OUT.bd, borderWidth:1.5, borderRadius:6 });
+  if (!ds.length) return setChartState(key, 'empty');
+  drawChart(key, { type:'bar', data:{ labels: rows.map(labelFn), datasets:ds },
+    options:baseOpts({ indexAxis:'y', scales:{ x:{ stacked:true, ticks:{ callback: v => fmt(v) } }, y:{ stacked:true } },
+      plugins:{ legend:{ position:'bottom', labels:{ usePointStyle:true, boxWidth:8 } }, tooltip:{ callbacks:{ title: i => { const r = rows[i[0].dataIndex]; return r ? (r.code || r.key || '-') + (r.name ? ' · ' + r.name : '') : ''; }, label: c => ' ' + c.dataset.label + ': ' + fmt(c.raw) } } } }) });
+}
+
+// รายการ Top พร้อมแถบสัดส่วน
+function topList(key, list, titleFn) {
+  const rows = (Array.isArray(list) ? list : []).filter(r => r && hasNum(r.total));
+  const $b = $('#w-' + key + ' .list-body');
+  if (!rows.length) { $b.html('<div class="state-box"><i class="bi bi-inbox state-ico d-block"></i><div class="fw-semibold">No Data Available</div></div>'); return; }
+  const max = Math.max.apply(null, rows.map(r => num(r.total))) || 1;
+  $b.html(rows.map((r, i) => {
+    const t = titleFn(r), pin = num(r.inQty) / max * 100, pout = num(r.outQty) / max * 100;
+    return '<div class="top-row"><div class="rank">' + (i + 1) + '</div><div class="flex-grow-1" style="min-width:0">' +
+      '<div class="d-flex justify-content-between gap-2"><div class="top-name">' + esc(t.title) + '</div><div class="fw-bold text-nowrap">' + fmt(r.total, '0') + '</div></div>' +
+      (t.sub ? '<div class="top-meta">' + esc(t.sub) + '</div>' : '') +
+      '<div class="top-meta"><span style="color:#0284c7">รับ ' + fmt(r.inQty, '0') + '</span> · <span style="color:#6d28d9">เบิก ' + fmt(r.outQty, '0') + '</span> · ' + fmt(r.count, '0') + ' รายการ</div>' +
+      '<div class="bar-track"><div class="bar-in" style="width:' + pin.toFixed(1) + '%"></div><div class="bar-out" style="width:' + pout.toFixed(1) + '%"></div></div>' +
+      '</div></div>';
+  }).join(''));
+}
+
+/* วาดทั้ง Dashboard: แต่ละ Widget ครอบ try/catch แยกกัน */
+function renderDashboard(d) {
+  const errs = (d && d.errors) || {};
+  WIDGETS.forEach(w => {
+    if (!enabled[w.key]) return;                       // ไม่วาด Widget ที่ซ่อนอยู่ (เร็วขึ้น)
+    try {
+      if (errs[w.section]) { setError(w.key, 'ส่วนนี้ประมวลผลไม่สำเร็จ: ' + errs[w.section]); return; }
+      RENDER[w.key](d ? d[w.section] : null);
+    } catch (e) { console.error('Widget error:', w.key, e); setError(w.key, 'แสดงผลส่วนนี้ไม่สำเร็จ'); }
+  });
+  const s = d && d.summary;
+  $('#dashNote').html(s && num(s.skipped) > 0
+    ? '<span class="data-note"><i class="bi bi-info-circle"></i> พบ ' + fmt(s.skipped) + ' รายการที่ข้อมูลไม่สมบูรณ์ (ไม่มีจำนวนหรือไม่ระบุรับเข้า/เบิกออก) — ระบบข้ามเฉพาะรายการนั้น และแสดงข้อมูลที่ใช้งานได้ทั้งหมด</span>' : '');
+}
+
+async function loadDashboard(force) {
+  const my = ++dashReq;
+  WIDGETS.forEach(w => { if (enabled[w.key]) setLoading(w.key); });
+  $('#dashNote').empty();
+  try {
+    const d = await api('dashboard', { dateFrom: $('#dFrom').val(), dateTo: $('#dTo').val(), refresh: !!force });
+    if (my !== dashReq) return;
+    lastDash = d;
+    renderDashboard(d);
+    $('#lastUpdate').text('อัปเดตล่าสุด ' + nowTxt() + ' · ' + fmt(d && d.totalRows, '0') + ' รายการในช่วงที่เลือก');
+    if (force) Toast.fire({ icon:'success', title:'รีเฟรชข้อมูลแล้ว' });
+  } catch (e) {
+    if (e.code === 'ABORT' || my !== dashReq) return;
+    console.error(e);
+    WIDGETS.forEach(w => { if (enabled[w.key]) setError(w.key, 'โหลดข้อมูลไม่ได้'); });
+    $('#lastUpdate').text('โหลดข้อมูลไม่สำเร็จ');
+    SW.fire({ icon:'error', title:'โหลดข้อมูลไม่สำเร็จ', text: errText(e), confirmButtonText:'ลองใหม่', showCancelButton:true, cancelButtonText:'ปิด' })
+      .then(r => { if (r.isConfirmed) loadDashboard(true); });
+  }
+}
+
+/* ---------- ช่วงวันที่ ---------- */
+function setPreset(p) {
+  const t = new Date(); let from = '', to = '';
+  if (p === '7') { const f = new Date(t); f.setDate(f.getDate() - 6); from = ymd(f); to = ymd(t); }
+  else if (p === '30') { const f = new Date(t); f.setDate(f.getDate() - 29); from = ymd(f); to = ymd(t); }
+  else if (p === 'month') { from = ymd(new Date(t.getFullYear(), t.getMonth(), 1)); to = ymd(t); }
+  $('#dFrom').val(from); $('#dTo').val(to);
+  $('#presetGroup .btn').removeClass('active').filter('[data-preset="' + p + '"]').addClass('active');
+}
+
+/* ---------- เลือกการ์ด/กราฟ ---------- */
+function openCustomize() {
+  const groups = {}; WIDGETS.forEach(w => (groups[w.group] = groups[w.group] || []).push(w));
+  let html = '<div class="text-start">';
+  Object.keys(groups).forEach(g => {
+    html += '<div class="fw-bold mt-3 mb-1" style="color:#4338ca">' + esc(g) + '</div>';
+    groups[g].forEach(w => { html += '<div class="form-check form-switch mb-2" style="min-height:32px"><input class="form-check-input cz" type="checkbox" role="switch" id="cz-' + w.key + '" data-key="' + w.key + '" ' + (enabled[w.key] ? 'checked' : '') + '><label class="form-check-label ms-1" for="cz-' + w.key + '">' + esc(w.label) + '</label></div>'; });
+  });
+  html += '</div>';
+  SW.fire({ title:'เลือกการ์ด/กราฟที่ต้องการแสดง', html, showCancelButton:true, showDenyButton:true, confirmButtonText:'บันทึก', cancelButtonText:'ยกเลิก', denyButtonText:'แสดงทั้งหมด', focusConfirm:false,
+    preConfirm: () => { const sel = {}; let n = 0; $('.cz').each(function () { const on = this.checked; sel[$(this).data('key')] = on; if (on) n++; }); if (!n) { Swal.showValidationMessage('กรุณาเลือกอย่างน้อย 1 รายการ'); return false; } return sel; }
+  }).then(r => {
+    if (r.isConfirmed) enabled = Object.assign({}, enabled, r.value);
+    else if (r.isDenied) { WIDGETS.forEach(w => enabled[w.key] = true); }
+    else return;
+    savePrefs(); applyVisibility();
+    if (lastDash) renderDashboard(lastDash); else loadDashboard();
+    Toast.fire({ icon:'success', title:'บันทึกการแสดงผลแล้ว' });
+  });
+}
+
+/* =====================================================
+   ส่วนที่ 2: ค้นหา (Live Search + Pagination + Export)
+   ===================================================== */
+const S = { page:1, pageSize:25, req:0, ctrl:null, cache:new Map(), loaded:false, last:null };
+const COLS = ['ts','code','desc','type','qty','doc','partner','partnerCode','partnerName','image','balance'];
+
+function getFilters() {
+  return { dateFrom: $('#sFrom').val(), dateTo: $('#sTo').val(), code: $('#sCode').val().trim(), type: $('#sType').val(), doc: $('#sDoc').val().trim(), partner: $('#sPartner').val().trim() };
+}
+function setSearchLoading(on) { $('#tblMask').css('display', on ? 'flex' : 'none'); }
+
+async function runSearch(opt) {
+  opt = opt || {};
+  if (opt.resetPage) S.page = 1;
+  const f = getFilters();
+  const params = Object.assign({}, f, { page:S.page, pageSize:S.pageSize });
+  const key = JSON.stringify(params);
+  const my = ++S.req;
+  if (S.ctrl) S.ctrl.abort();                       // ยกเลิกคำขอเก่าที่ยังค้าง (Live Search)
+  S.ctrl = new AbortController();
+  const hit = !opt.force && S.cache.get(key);
+  if (hit && Date.now() - hit.t < 60000) { renderSearch(hit.d); setSearchLoading(false); return; }
+  setSearchLoading(true);
+  try {
+    const d = await api('search', Object.assign({}, params, { refresh: !!opt.force }), { signal: S.ctrl.signal });
+    if (my !== S.req) return;
+    if (S.cache.size > 40) S.cache.delete(S.cache.keys().next().value);
+    S.cache.set(key, { t: Date.now(), d });
+    renderSearch(d);
+    setSearchLoading(false);
+  } catch (e) {
+    if (e.code === 'ABORT' || my !== S.req) return;
+    setSearchLoading(false);
+    console.error(e);
+    $('#tblBody').html('<tr><td colspan="11"><div class="state-box"><i class="bi bi-exclamation-circle state-ico d-block"></i>โหลดข้อมูลไม่สำเร็จ: ' + esc(errText(e)) + '<div><button class="btn btn-soft mt-2" id="btnSearchRetry"><i class="bi bi-arrow-repeat"></i> ลองใหม่</button></div></div></td></tr>');
+    Toast.fire({ icon:'error', title:'ค้นหาไม่สำเร็จ', text: errText(e) });
+  }
+}
+
+function renderSearch(d) {
+  d = d || {};
+  S.last = d;
+  const rows = Array.isArray(d.rows) ? d.rows : [];
+  S.page = Math.max(1, num(d.page) || 1);
+  $('#sSumQty,#tfSum').text(fmt(d.sumQty, '0')); $('#sSumIn').text(fmt(d.sumIn, '0')); $('#sSumOut').text(fmt(d.sumOut, '0')); $('#sCount').text(fmt(d.total, '0'));
+
+  if (!rows.length) {
+    $('#tblBody').html('<tr><td colspan="11"><div class="state-box"><i class="bi bi-inbox state-ico d-block"></i><div class="fw-semibold">No Data Available</div><div class="small">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</div></div></td></tr>');
+    $('#pageInfo').text('ไม่พบรายการ'); $('#pager').empty(); return;
+  }
+  const html = rows.map(r => {
+    r = r || {};
+    const badge = r.dir === 'I' ? '<span class="badge-soft badge-in">' + esc(r.type || 'รับเข้า') + '</span>'
+                : r.dir === 'O' ? '<span class="badge-soft badge-out">' + esc(r.type || 'เบิกออก') + '</span>'
+                : '<span class="badge-soft badge-na">' + esc(dash(r.type)) + '</span>';
+    const img = r.image ? '<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="' + esc(r.image) + '" data-full="' + esc(r.image) + '" alt="รูปสินค้า" onerror="this.outerHTML=\'-\'">' : '-';
+    const qcol = r.dir === 'I' ? '#0369a1' : (r.dir === 'O' ? '#6d28d9' : 'inherit');
+    return '<tr>' +
+      '<td data-label="วันที่-เวลา" class="text-nowrap">' + esc(dash(r.ts)) + '</td>' +
+      '<td data-label="รหัส" class="fw-semibold">' + esc(dash(r.code)) + '</td>' +
+      '<td data-label="Description">' + esc(dash(r.desc)) + '</td>' +
+      '<td data-label="รับเข้า-เบิกออก">' + badge + '</td>' +
+      '<td data-label="จำนวน" class="text-end fw-bold" style="color:' + qcol + '">' + fmt(r.qty) + '</td>' +
+      '<td data-label="เอกสารอ้างอิง">' + esc(dash(r.doc)) + '</td>' +
+      '<td data-label="ผู้ค้า-ลูกค้า">' + esc(dash(r.partner)) + '</td>' +
+      '<td data-label="รหัสผู้ค้า">' + esc(dash(r.partnerCode)) + '</td>' +
+      '<td data-label="ชื่อผู้ค้า-ลูกค้า">' + esc(dash(r.partnerName)) + '</td>' +
+      '<td data-label="รูป">' + img + '</td>' +
+      '<td data-label="คงเหลือ" class="text-end">' + fmt(r.balance) + '</td></tr>';
+  }).join('');
+  $('#tblBody').html(html);
+
+  const total = num(d.total), ps = num(d.pageSize) || S.pageSize, tp = Math.max(1, num(d.totalPages));
+  const from = (S.page - 1) * ps + 1, to = Math.min(total, from + rows.length - 1);
+  $('#pageInfo').text('แสดง ' + fmt(from) + '–' + fmt(to) + ' จาก ' + fmt(total) + ' รายการ · หน้า ' + S.page + '/' + tp);
+  renderPager(S.page, tp);
+}
+
+function renderPager(page, total) {
+  if (total <= 1) { $('#pager').empty(); return; }
+  const items = [], win = window.innerWidth < 576 ? 1 : 2;
+  const add = (p, label, dis, act) => items.push('<li class="page-item' + (dis ? ' disabled' : '') + (act ? ' active' : '') + '"><a class="page-link" href="#" data-page="' + p + '">' + label + '</a></li>');
+  add(page - 1, '<i class="bi bi-chevron-left"></i>', page <= 1, false);
+  const st = Math.max(1, page - win), en = Math.min(total, page + win);
+  if (st > 1) { add(1, '1', false, false); if (st > 2) items.push('<li class="page-item disabled"><span class="page-link">…</span></li>'); }
+  for (let p = st; p <= en; p++) add(p, p, false, p === page);
+  if (en < total) { if (en < total - 1) items.push('<li class="page-item disabled"><span class="page-link">…</span></li>'); add(total, total, false, false); }
+  add(page + 1, '<i class="bi bi-chevron-right"></i>', page >= total, false);
+  $('#pager').html(items.join(''));
+}
+
+/* ---------- Export CSV / Excel ---------- */
+const EXPORT_HEAD = ['TimeStamp','รหัส','Description','รับเข้า-เบิกออก','จำนวน','เอกสารอ้างอิง','ผู้ค้า-ลูกค้า','รหัสผู้ค้า-ลูกค้า','ชื่อผู้ค้า-ลูกค้า','Images','คงเหลือ'];
+function cellVal(r, k) { const v = r ? r[k] : ''; return isNil(v) ? '' : v; }
+function csvCell(v) {
+  if (typeof v === 'string' && /^[=+\-@]/.test(v)) v = "'" + v;      // ป้องกัน CSV/Formula Injection
+  const s = String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+async function doExport(kind) {
+  SW.fire({ title:'กำลังเตรียมไฟล์...', html:'<div class="spin mx-auto my-3"></div>', allowOutsideClick:false, showConfirmButton:false });
+  try {
+    const d = await api('export', getFilters(), { timeout: 90000 });
+    const rows = (d && Array.isArray(d.rows)) ? d.rows : [];
+    if (!rows.length) { await SW.fire({ icon:'info', title:'No Data Available', text:'ไม่มีข้อมูลให้ Export ตามเงื่อนไขนี้', confirmButtonText:'ตกลง' }); return; }
+    const stamp = ymd(new Date()).replace(/-/g, '') + '_' + new Date().toTimeString().slice(0, 5).replace(':', '');
+    if (kind === 'csv') {
+      const lines = [EXPORT_HEAD.map(csvCell).join(',')].concat(rows.map(r => COLS.map(k => csvCell(cellVal(r, k))).join(',')));
+      download(new Blob(['\ufeff' + lines.join('\r\n')], { type:'text/csv;charset=utf-8' }), 'AB_scan_' + stamp + '.csv');
+    } else {
+      let h = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1"><tr>' + EXPORT_HEAD.map(x => '<th>' + esc(x) + '</th>').join('') + '</tr>';
+      h += rows.map(r => '<tr>' + COLS.map(k => '<td>' + esc(cellVal(r, k)) + '</td>').join('') + '</tr>').join('') + '</table></body></html>';
+      download(new Blob([h], { type:'application/vnd.ms-excel;charset=utf-8' }), 'AB_scan_' + stamp + '.xls');
+    }
+    await SW.fire({ icon:'success', title:'Export สำเร็จ', text:'ส่งออก ' + fmt(rows.length) + ' รายการ' + (d.truncated ? ' (จำกัดสูงสุด ' + fmt(rows.length) + ' จากทั้งหมด ' + fmt(d.total) + ')' : ''), confirmButtonText:'ตกลง', timer:2500 });
+  } catch (e) {
+    console.error(e);
+    SW.fire({ icon:'error', title:'Export ไม่สำเร็จ', text: errText(e), confirmButtonText:'ตกลง' });
+  }
+}
+
+/* โหลดรายการแนะนำ (datalist) แบบไม่บล็อกหน้า — ล้มเหลวก็ไม่กระทบการใช้งาน */
+async function loadOptions() {
+  try {
+    const d = await api('options', {});
+    $('#dlCodes').html((d.codes || []).map(o => '<option value="' + esc(o.c) + '">' + esc(o.d || '') + '</option>').join(''));
+    $('#dlPartners').html((d.partners || []).map(p => '<option value="' + esc(p) + '"></option>').join(''));
+  } catch (e) { console.warn('options failed', e); }
+}
+
+/* =====================================================
+   ผูกเหตุการณ์ และเริ่มต้นระบบ
+   ===================================================== */
+function showPage(p) {
+  $('.tab-btn').removeClass('active').filter('[data-page="' + p + '"]').addClass('active');
+  $('#page-dashboard').toggleClass('d-none', p !== 'dashboard');
+  $('#page-search').toggleClass('d-none', p !== 'search');
+  if (p === 'search' && !S.loaded) { S.loaded = true; runSearch({ resetPage:true }); loadOptions(); }
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+$(function () {
+  applyVisibility();
+
+  $('.tab-btn').on('click', function () { showPage($(this).data('page')); });
+  $('#btnRefresh').on('click', function () {
+    S.cache.clear();
+    if ($('#page-search').hasClass('d-none')) loadDashboard(true); else runSearch({ force:true });
+  });
+
+  // Dashboard
+  $('#presetGroup').on('click', '.btn', function () { setPreset($(this).data('preset')); loadDashboard(); });
+  $('#dFrom,#dTo').on('change', debounce(function () { $('#presetGroup .btn').removeClass('active'); loadDashboard(); }, 300));
+  $('#btnCustomize').on('click', openCustomize);
+  $('#widgetGrid').on('click', '.btn-retry', function () { loadDashboard(true); });
+
+  // ค้นหา: Live Search (พิมพ์แล้วค้นหาทันทีแบบ debounce)
+  const live = debounce(() => runSearch({ resetPage:true }), 350);
+  $('#page-search input.live[type="text"]').on('input', live);
+  $('#page-search .live').filter('[type="date"],select').on('change', () => runSearch({ resetPage:true }));
+  $('#sPageSize').on('change', function () { S.pageSize = +$(this).val() || 25; runSearch({ resetPage:true }); });
+  $('#btnReset').on('click', function () { $('#page-search .live').val(''); runSearch({ resetPage:true }); });
+  $('#pager').on('click', 'a.page-link', function (e) {
+    e.preventDefault();
+    if ($(this).parent().hasClass('disabled')) return;
+    S.page = +$(this).data('page') || 1; runSearch();
+    document.getElementById('tableCard').scrollIntoView({ behavior:'smooth', block:'start' });
+  });
+  $('#tblBody').on('click', '#btnSearchRetry', () => runSearch({ force:true }));
+  $('#tblBody').on('click', '.thumb', function () { SW.fire({ imageUrl: $(this).data('full'), imageAlt:'รูปสินค้า', imageWidth:'100%', showConfirmButton:false, showCloseButton:true, padding:'1rem' }); });
+  $('[data-export]').on('click', function (e) { e.preventDefault(); doExport($(this).data('export')); });
+
+  // เริ่มต้น
+  if (!API_READY) {
+    WIDGETS.forEach(w => setError(w.key, 'ยังไม่ได้ตั้งค่า API_URL'));
+    $('#lastUpdate').text('ยังไม่ได้ตั้งค่า API_URL');
+    SW.fire({ icon:'info', title:'ยังไม่ได้ตั้งค่า API_URL', html:'กรุณาแก้ตัวแปร <b>API_URL</b> ที่ต้นสคริปต์ในไฟล์ <b>index.html</b><br>ให้เป็น URL ของ Web App (ลงท้ายด้วย <code>/exec</code>)', confirmButtonText:'รับทราบ' });
+  } else { loadDashboard(); }
+});
+</script>
+</body>
+</html>
